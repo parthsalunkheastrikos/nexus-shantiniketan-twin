@@ -7,6 +7,8 @@ const HOST = '127.0.0.1'
 const PORT = Number(process.env.PORT ?? 4180)
 if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error(`PORT must be a number from 1 to 65535, not ${process.env.PORT}`)
 const TICK_MS = 1000
+// A deployed backend (one with ALLOWED_ORIGINS) must never run open.
+if (process.env.ALLOWED_ORIGINS && (process.env.AUTH_PASSWORD ?? '').length < 8) throw new Error('Set AUTH_PASSWORD (8 characters or more): a deployed backend requires sign-in')
 
 const { mall, source } = loadMall()
 const { server, ctx } = createApp({ mall, source })

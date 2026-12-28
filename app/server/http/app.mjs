@@ -9,6 +9,7 @@ import { ApiError } from '../lib/errors.mjs'
 import { buildSite } from '../model/site.mjs'
 import { clockView } from '../sim/readings.mjs'
 import { createWorld, DEFAULT_SEED } from '../sim/world.mjs'
+import { createAuth } from './auth.mjs'
 import { buildingRoutes } from './building.mjs'
 import { coreRoutes } from './core.mjs'
 import { insightRoutes } from './insight.mjs'
@@ -34,9 +35,10 @@ const originList = (text) => new Set(text.split(',').map((o) => o.trim().replace
 
 /**
  * @typedef {{ w: object, source: string, stream: ReturnType<typeof createStream>, clock: () => object, reset: (seed: number) => void }} Context
- * @param {{ mall: object, source: string, seed?: number, dist?: string, origins?: string }} options
+ * @param {{ mall: object, source: string, seed?: number, dist?: string, origins?: string, account?: { username?: string, password?: string } }} options
  */
-export function createApp({ mall, source, seed = DEFAULT_SEED, dist = DIST, origins = process.env.ALLOWED_ORIGINS ?? '' }) {
+export function createApp({ mall, source, seed = DEFAULT_SEED, dist = DIST, origins = process.env.ALLOWED_ORIGINS ?? '', account = { username: process.env.AUTH_USERNAME, password: process.env.AUTH_PASSWORD } }) {
+  const auth = createAuth(account)
   const listed = originList(origins)
   const allowed = (origin) => localOrigin(origin) || listed.has(origin)
   const site = buildSite(mall)
@@ -59,6 +61,7 @@ export function createApp({ mall, source, seed = DEFAULT_SEED, dist = DIST, orig
     if (listed.size) res.vary('Origin')
     if (listed.has(origin)) {
       res.setHeader('Access-Control-Allow-Origin', origin)
+      res.setHeader('Access-Control-Allow-Credentials', 'true')
       if (req.method === 'OPTIONS') {
         res.set({ 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '600' })
         return void res.status(204).end()
@@ -74,6 +77,7 @@ export function createApp({ mall, source, seed = DEFAULT_SEED, dist = DIST, orig
     next()
   })
   api.use(express.json({ limit: '32kb' }))
+  auth.routes(api)
   coreRoutes(api, ctx)
   operationsRoutes(api, ctx)
   insightRoutes(api, ctx)
@@ -102,6 +106,7 @@ export function createApp({ mall, source, seed = DEFAULT_SEED, dist = DIST, orig
     const refuse = (line) => socket.end(`HTTP/1.1 ${line}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`)
     if (req.url.split('?')[0] !== '/ws') return refuse('404 Not Found')
     if (!allowed(req.headers.origin)) return refuse('403 Forbidden')
+    if (!auth.signedIn(req)) return refuse('401 Unauthorized')
     ctx.stream.wss.handleUpgrade(req, socket, head, (client) => ctx.stream.wss.emit('connection', client, req))
   })
   return { app, server, ctx }

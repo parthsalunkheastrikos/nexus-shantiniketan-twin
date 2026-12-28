@@ -13,7 +13,14 @@ POC name `shantiniketan-mall`. Ports 3385 / 4385. Add the row
 ## On the server
 
 Needs Node 20.19+ or 22.12+, `pm2` and `serve` (`npm i -g pm2 serve`).
-Copy **both `app/` and `data/`**, side by side: the server and the build read `../data`.
+Clone the whole repository: the server and the build in `app/` read `../data`.
+
+```bash
+git clone https://github.com/parthsalunkheastrikos/nexus-shantiniketan-twin.git
+cd nexus-shantiniketan-twin
+```
+
+### First deployment
 
 ```bash
 cd app
@@ -25,20 +32,51 @@ VITE_API_URL=https://shantiniketan-mall-api.astrikos.xyz:8443
 VITE_SOCKET_URL=https://shantiniketan-mall-api.astrikos.xyz:8443
 EOF
 
-npm install
+npm ci
 npm run build                                   # -> app/dist
 
 # Frontend
 pm2 start serve --name "shantiniketan-mall_3385" -- ./dist -s -p 3385
 
-# Backend. ALLOWED_ORIGINS is the frontend address, exactly as the browser shows it.
-PORT=4385 ALLOWED_ORIGINS=https://shantiniketan-mall.astrikos.xyz:8443 pm2 start server/index.mjs --name "shantiniketan-mall_be_4385"
+# Backend. It asks you for the login password (8+ characters), so it is never written in the repo.
+# ALLOWED_ORIGINS is the frontend address, exactly as the browser shows it.
+read -rsp 'Login password: ' PW; echo
+AUTH_USERNAME=admin AUTH_PASSWORD="$PW" PORT=4385 ALLOWED_ORIGINS=https://shantiniketan-mall.astrikos.xyz:8443 \
+  pm2 start server/index.mjs --name "shantiniketan-mall_be_4385"
+unset PW
 
 pm2 save
 ```
 
 The backend listens on `127.0.0.1` only, so it is reached through nginx. Run **one instance**: the
 simulator's state lives in memory, and a restart resets it.
+
+## Update the running POC
+
+From the repository folder on the server:
+
+```bash
+git pull --ff-only
+cd app
+npm ci
+npm run build
+pm2 restart shantiniketan-mall_3385 shantiniketan-mall_be_4385
+```
+
+`.env.production` is not in git, so it stays as you wrote it. `pm2 restart` keeps the password and
+ports from the first start. A restart signs everyone out and resets the simulation.
+
+**Once only**, if the backend was started before the login was added, and whenever you want a new
+password: restart it with the password (run in `app/`).
+
+```bash
+pm2 delete shantiniketan-mall_be_4385
+read -rsp 'Login password: ' PW; echo
+AUTH_USERNAME=admin AUTH_PASSWORD="$PW" PORT=4385 ALLOWED_ORIGINS=https://shantiniketan-mall.astrikos.xyz:8443 \
+  pm2 start server/index.mjs --name "shantiniketan-mall_be_4385"
+unset PW
+pm2 save
+```
 
 ## nginx
 
@@ -90,16 +128,17 @@ Apply: `sudo nginx -t && sudo systemctl reload nginx`
 ```bash
 curl -k https://shantiniketan-mall.astrikos.xyz:8443                 # SPA HTML
 curl -ik https://shantiniketan-mall-api.astrikos.xyz:8443/api/kpis \
-  -H 'Origin: https://shantiniketan-mall.astrikos.xyz:8443'          # 200 with Access-Control-Allow-Origin
+  -H 'Origin: https://shantiniketan-mall.astrikos.xyz:8443'          # 401 "Sign in to continue", with Access-Control-Allow-Origin
 ```
 
-Then open the frontend: floor head-counts and the clock moving means the websocket works.
+Then open the frontend and sign in: floor head-counts and the clock moving means the websocket works.
 
-## Know before you share the link
+## Login
 
-There is no login. Anyone with the address can run stories, change the clock and reset the demo.
-The origin check stops other websites from doing that through a visitor's browser, not a direct request.
-All telemetry is simulated.
+One shared account: user `admin` (set `AUTH_USERNAME` to change it) and the password you typed when
+starting the backend. The backend refuses every request and websocket without a session, and refuses to
+start on a server without a password. Ten wrong passwords lock that visitor out for five minutes.
+The page files and 3D models on the frontend are not behind the login. All telemetry is simulated.
 
 ## Local demo (unchanged)
 

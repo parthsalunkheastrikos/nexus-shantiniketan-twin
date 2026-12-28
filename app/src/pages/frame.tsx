@@ -2,6 +2,7 @@ import { type ReactNode, useEffect } from 'react'
 import { MALL_KN } from '../data/kannada'
 import { clockText, dayText } from '../lib/format'
 import { connect, useLive } from '../server/liveStore'
+import { SignOut } from '../ui/AuthGate'
 
 /** Shared frame of the pages outside the twin. Narrow first: staff and visitors open them on a phone. */
 export function Frame({ title, right, children, wide = false }: { title: string; right?: ReactNode; children: ReactNode; wide?: boolean }) {
@@ -18,7 +19,7 @@ export function Frame({ title, right, children, wide = false }: { title: string;
         </div>
       </header>
       <main className={`mx-auto px-4 py-5 ${wide ? 'max-w-6xl' : 'max-w-xl'}`}>{children}</main>
-      <footer className={`mx-auto px-4 pb-6 text-fine text-ink-2 ${wide ? 'max-w-6xl' : 'max-w-xl'}`}>Demonstration. All people, vehicles, tickets and readings are simulated.</footer>
+      <footer className={`mx-auto px-4 pb-6 text-fine text-ink-2 ${wide ? 'max-w-6xl' : 'max-w-xl'}`}>Demonstration. All people, vehicles, tickets and readings are simulated. <SignOut /></footer>
     </div>
   )
 }

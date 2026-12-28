@@ -4,6 +4,7 @@ import { wake } from '../twin/rig'
 import { live } from './live'
 import type { Clock, Delta, Incident, Marker, Reading, Readings, Round, Snapshot, Ticket } from './types'
 import { socketUrl } from './urls'
+import { api, SIGNED_OUT } from './client'
 
 export type Link = 'waiting' | 'live' | 'lost'
 export interface LiveState { link: Link; clock: Clock | null; readings: Readings; incidents: Incident[]; tickets: Ticket[]; markers: Marker[]; rounds: Round[] }
@@ -52,6 +53,8 @@ export function connect() {
     ws.onclose = () => {
       seq = -1
       if (stopped) return
+      // A refused socket does not say why: ask whether the session is still good.
+      void api.session().then((s) => { if (!s.signedIn) window.dispatchEvent(new Event(SIGNED_OUT)) }, () => {})
       useLive.setState((s) => ({ link: s.link === 'waiting' ? 'waiting' : 'lost' }))
       timer = window.setTimeout(open, delay)
       delay = Math.min(delay * 1.6, 6000)

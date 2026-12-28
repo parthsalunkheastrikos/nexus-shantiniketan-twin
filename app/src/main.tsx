@@ -1,6 +1,7 @@
 import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import './index.css'
+import { AuthGate } from './ui/AuthGate'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { Loading } from './ui/Loading'
 
@@ -17,7 +18,9 @@ host.root ??= createRoot(host)
 host.root.render(
   <StrictMode>
     <ErrorBoundary>
-      <Suspense fallback={small ? null : <Loading />}><Page /></Suspense>
+      <AuthGate waiting={small ? null : <Loading />}>
+        <Suspense fallback={small ? null : <Loading />}><Page /></Suspense>
+      </AuthGate>
     </ErrorBoundary>
   </StrictMode>,
 )

@@ -4,13 +4,17 @@ import type {
 } from './types'
 import { apiUrl } from './urls'
 
+/** Sent on the window when the backend says the session is over. */
+export const SIGNED_OUT = 'signed-out'
+
 /** Every call to the simulator goes through here. Paths and shapes: docs/API.md. */
 export class ApiFailure extends Error {
   constructor(readonly status: number, readonly code: string, message: string, readonly details?: Record<string, unknown>) { super(message) }
 }
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response
-  try { res = await fetch(apiUrl(path), init) } catch { throw new ApiFailure(0, 'offline', 'The simulator is not answering.') }
+  try { res = await fetch(apiUrl(path), { credentials: 'include', ...init }) } catch { throw new ApiFailure(0, 'offline', 'The simulator is not answering.') }
+  if (res.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event(SIGNED_OUT))
   if (res.status === 204) return undefined as T
   const type = res.headers.get('content-type') ?? ''
   if (!type.includes('json')) throw new ApiFailure(res.status, 'offline', 'The simulator is not running.')
@@ -28,6 +32,9 @@ const query = (o: Record<string, string | number | undefined>) => {
 const id = encodeURIComponent
 
 export const api = {
+  session: () => call<{ required: boolean; signedIn: boolean }>('/auth/session'),
+  login: (body: { username: string; password: string }) => post<undefined>('/auth/login', body),
+  logout: () => post<undefined>('/auth/logout'),
   zones: () => call<{ zones: Zone[]; entrances: Entrance[] }>('/zones'),
   history: (o: { id: string; channel: string; from?: string; to?: string }) => call<History>(`/history${query(o)}`),
   catalogue: () => call<{ units: Record<string, string>; sumChannels: string[]; entities: Record<string, string[]> }>('/history/catalogue'),

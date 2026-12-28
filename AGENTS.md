@@ -6,7 +6,7 @@
 
 A digital-twin proof of concept of a shopping mall: a 3D building with a command centre for security,
 building services, parking, tenants and washrooms. All telemetry, camera detections and staff actions are
-simulated. It is a demo, not a production system: there is no login and no real video is analysed.
+simulated. It is a demo, not a production system: one shared login and no real video is analysed.
 
 ## Stack and layout
 
@@ -55,3 +55,4 @@ Run these in `app/`.
 
 - `npm run build` points the frontend at the deployed backend. For a local demo use `build:local`.
 - The backend accepts changes and websockets only from this machine and from `ALLOWED_ORIGINS`.
+- With `AUTH_PASSWORD` set, every `/api` route and `/ws` needs a session (`server/http/auth.mjs`). Without it (local demo) there is no login.
