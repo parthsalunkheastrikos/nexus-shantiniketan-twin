@@ -1,14 +1,14 @@
 # Deploy: Nexus Shantiniketan twin on astrikos.xyz
 
-POC name `nexus`. Ports 3385 / 4385. Add the row
-`| nexus | 3385 | 4385 | live |` to the port registry before deploying.
+POC name `shantiniketan-mall`. Ports 3385 / 4385. Add the row
+`| shantiniketan-mall | 3385 | 4385 | live |` to the port registry before deploying.
 
 ## Processes
 
 | Tier | Port | Subdomain | pm2 name | Cloudflare | nginx file |
 | --- | --- | --- | --- | --- | --- |
-| Frontend (static SPA) | 3385 | `nexus.astrikos.xyz` | `nexus_3385` | Orange | `astrikos.conf` |
-| Backend (REST + websocket) | 4385 | `nexus-api.astrikos.xyz` | `nexus_be_4385` | **Gray** | `astriverse.conf` |
+| Frontend (static SPA) | 3385 | `shantiniketan-mall.astrikos.xyz` | `shantiniketan-mall_3385` | Orange | `astrikos.conf` |
+| Backend (REST + websocket) | 4385 | `shantiniketan-mall-api.astrikos.xyz` | `shantiniketan-mall_be_4385` | **Gray** | `astriverse.conf` |
 
 ## On the server
 
@@ -21,18 +21,18 @@ cd app
 # Not in git, so create it on the server BEFORE building. Without it the frontend
 # builds fine but looks for the backend on its own host and shows no data.
 cat > .env.production <<'EOF'
-VITE_API_URL=https://nexus-api.astrikos.xyz:8443
-VITE_SOCKET_URL=https://nexus-api.astrikos.xyz:8443
+VITE_API_URL=https://shantiniketan-mall-api.astrikos.xyz:8443
+VITE_SOCKET_URL=https://shantiniketan-mall-api.astrikos.xyz:8443
 EOF
 
 npm install
 npm run build                                   # -> app/dist
 
 # Frontend
-pm2 start serve --name "nexus_3385" -- ./dist -s -p 3385
+pm2 start serve --name "shantiniketan-mall_3385" -- ./dist -s -p 3385
 
 # Backend. ALLOWED_ORIGINS is the frontend address, exactly as the browser shows it.
-PORT=4385 ALLOWED_ORIGINS=https://nexus.astrikos.xyz:8443 pm2 start server/index.mjs --name "nexus_be_4385"
+PORT=4385 ALLOWED_ORIGINS=https://shantiniketan-mall.astrikos.xyz:8443 pm2 start server/index.mjs --name "shantiniketan-mall_be_4385"
 
 pm2 save
 ```
@@ -49,7 +49,7 @@ server {
     listen 8443 ssl;
     ssl_certificate     /etc/certs/astrikos.xyz/fullchain.pem;
     ssl_certificate_key /etc/certs/astrikos.xyz/privkey.pem;
-    server_name nexus.astrikos.xyz;
+    server_name shantiniketan-mall.astrikos.xyz;
     location / {
         add_header 'Access-Control-Allow-Origin' '*' always;
         proxy_pass http://127.0.0.1:3385;
@@ -65,7 +65,7 @@ server {
     listen 8443 ssl;
     ssl_certificate     /etc/certs/astrikos.xyz/fullchain.pem;
     ssl_certificate_key /etc/certs/astrikos.xyz/privkey.pem;
-    server_name nexus-api.astrikos.xyz;
+    server_name shantiniketan-mall-api.astrikos.xyz;
     location / {
         proxy_pass http://127.0.0.1:4385;
         proxy_http_version 1.1;
@@ -88,9 +88,9 @@ Apply: `sudo nginx -t && sudo systemctl reload nginx`
 ## Verify
 
 ```bash
-curl -k https://nexus.astrikos.xyz:8443                 # SPA HTML
-curl -ik https://nexus-api.astrikos.xyz:8443/api/kpis \
-  -H 'Origin: https://nexus.astrikos.xyz:8443'          # 200 with Access-Control-Allow-Origin
+curl -k https://shantiniketan-mall.astrikos.xyz:8443                 # SPA HTML
+curl -ik https://shantiniketan-mall-api.astrikos.xyz:8443/api/kpis \
+  -H 'Origin: https://shantiniketan-mall.astrikos.xyz:8443'          # 200 with Access-Control-Allow-Origin
 ```
 
 Then open the frontend: floor head-counts and the clock moving means the websocket works.
