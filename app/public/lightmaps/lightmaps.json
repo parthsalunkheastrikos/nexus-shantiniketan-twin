@@ -1,0 +1,44 @@
+{
+ "FF": {
+  "file": "lightmaps/level_FF.webp",
+  "scale": 1.5399,
+  "lightMapIntensity": 4.8376,
+  "size": 2048
+ },
+ "UG": {
+  "file": "lightmaps/level_UG.webp",
+  "scale": 1.6144,
+  "lightMapIntensity": 5.0719,
+  "size": 2048
+ },
+ "SF": {
+  "file": "lightmaps/level_SF.webp",
+  "scale": 1.5501,
+  "lightMapIntensity": 4.8698,
+  "size": 2048
+ },
+ "LG": {
+  "file": "lightmaps/level_LG.webp",
+  "scale": 1.5815,
+  "lightMapIntensity": 4.9683,
+  "size": 2048
+ },
+ "TF": {
+  "file": "lightmaps/level_TF.webp",
+  "scale": 1.8696,
+  "lightMapIntensity": 5.8737,
+  "size": 2048
+ },
+ "4F": {
+  "file": "lightmaps/level_4F.webp",
+  "scale": 1.8617,
+  "lightMapIntensity": 5.8487,
+  "size": 2048
+ },
+ "RF": {
+  "file": "lightmaps/level_RF.webp",
+  "scale": 1.9431,
+  "lightMapIntensity": 6.1044,
+  "size": 2048
+ }
+}

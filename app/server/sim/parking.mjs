@@ -1,0 +1,154 @@
+// Individual vehicles with number plates, entry gates with boom barriers, and bays.
+//
+// ASSUMPTIONS: one car per 10 visitors and one two-wheeler per 11, a median stay near two hours,
+// 5.5 cars a minute per entry lane. Plates use the series "KA 00", which no transport office issues.
+import { PARKING_STORY } from '../config/story.mjs'
+import { clamp, lag, stream } from '../lib/rng.mjs'
+import { dayStart, HOUR, hourOf, isOpen, MIN, weekday } from '../lib/time.mjs'
+
+const CARS_PER_VISITOR = 0.1
+const TW_PER_VISITOR = 0.09
+const BASE_SHARE = 0.6 // drivers who choose the basement gate without guidance
+const DIVERTED = 0.8 // of those, how many follow a sign that sends them to the car park decks
+const LANE_PER_MIN = { car: 5.5, twoWheeler: 12 }
+const GIVE_UP = 80 // cars waiting at one gate; drivers who see a longer queue drive on
+const LOG_SIZE = 600
+const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
+
+/** @typedef {{ plate: string, kind: 'car'|'twoWheeler', zoneId: string, bay: string, gateId: string, enteredAt: number, exitAt: number, whitelistId?: string, validationId?: string }} Vehicle */
+
+export const normalisePlate = (text) => text.toUpperCase().replace(/[^A-Z0-9]/g, '')
+
+export function createParking(assets, seed, rules) {
+  const rng = stream(seed, 'parking')
+  const zones = new Map(assets.filter((a) => a.type === 'parkingZone').map((a) => {
+    const bays = (n, prefix) => Array.from({ length: n }, (_, i) => `${a.id.slice(3)}-${prefix}${String(n - i).padStart(3, '0')}`)
+    return [a.id, {
+      id: a.id, name: a.label, level: a.level, at: a.at, gateId: a.meta.gate,
+      cars: a.meta.cars, twoWheelers: a.meta.twoWheelers, free: { car: bays(a.meta.cars, 'C'), twoWheeler: bays(a.meta.twoWheelers, 'T') },
+    }]
+  }))
+  const gates = new Map(assets.filter((a) => a.type === 'gate' && a.meta.kind === 'vehicle').map((a) => [a.id, {
+    id: a.id, lanes: a.meta.lanes, perMin: 0, waiting: 0, queue: 0, credit: 0, passed: 0, /** vehicles let in per minute, from ANPR */ passPerMin: 0,
+    /** The boom barrier. While it is in fault an attendant lifts it by hand, one car at a time. */
+    barrier: { id: assets.find((b) => b.type === 'barrier' && b.meta.gate === a.id).id, status: 'working', since: null },
+  }]))
+  /** @type {Map<string, Vehicle>} keyed by normalised plate */
+  const parked = new Map()
+  const log = []
+  const state = {
+    zones, gates, parked, log, redirect: false, turnedAway: 0, exitsToday: 0, entriesToday: 0, day: 0, whitelist: new Map(), whitelistSerial: 0,
+    /** set by scenarios: cars a minute that want to enter at the story gate (0 = follow the footfall) */ wave: 0,
+    /** the entry sign names one level on a fixed schedule */ guide: false, guideOffDay: 0, carsIn: 0,
+  }
+
+  function newPlate() {
+    const letter = () => LETTERS[rng.int(LETTERS.length)]
+    const plate = `KA 00 ${letter()}${letter()} ${String(1000 + rng.int(9000))}`
+    return parked.has(normalisePlate(plate)) ? newPlate() : plate
+  }
+
+  const used = (z, kind) => (kind === 'car' ? z.cars : z.twoWheelers) - z.free[kind].length
+  const record = (t, dir, v) => {
+    log.push({ at: t, dir, plate: v.plate, kind: v.kind, gateId: v.gateId, zoneId: v.zoneId, whitelisted: !!v.whitelistId, validated: !!v.validationId })
+    if (log.length > LOG_SIZE) log.shift()
+  }
+
+  /** Drivers prefer zones with more free bays, unless the sign names a level that still counts as free. */
+  function chooseZone(gateId, kind) {
+    const named = state.guide && kind === 'car' && gateId === PARKING_STORY.gateId ? zones.get(PARKING_STORY.full.zoneId) : null
+    if (named && used(named, 'car') < Math.floor((named.cars * rules.value('parking-level-full')) / 100)) return named
+    const open = [...zones.values()].filter((z) => z.free[kind].length)
+    const own = open.filter((z) => z !== named && (z.gateId === gateId || kind === 'twoWheeler'))
+    const list = own.length ? own : open
+    let r = rng.next() * list.reduce((s, z) => s + z.free[kind].length, 0)
+    return list.find((z) => (r -= z.free[kind].length) < 0) ?? list.at(-1)
+  }
+
+  function park(t, gateId, kind, plate = newPlate(), exitAt = null, whitelistId) {
+    const z = chooseZone(gateId, kind)
+    if (!z) return void state.turnedAway++
+    const stay = 118 * Math.exp(0.45 * rng.gauss()) * MIN
+    const lastCall = dayStart(t) + (22 + rng.next() * 1.4) * HOUR
+    const v = { plate, kind, zoneId: z.id, bay: z.free[kind].pop(), gateId, enteredAt: t, exitAt: exitAt ?? Math.max(t + 10 * MIN, Math.min(t + stay, lastCall)), ...(whitelistId && { whitelistId }) }
+    parked.set(normalisePlate(plate), v)
+    state.entriesToday++
+    if (kind === 'car') state.carsIn++
+    record(t, 'in', v)
+  }
+
+  function leave(t) {
+    for (const [key, v] of parked) {
+      if (v.exitAt > t) continue
+      parked.delete(key)
+      zones.get(v.zoneId).free[v.kind].push(v.bay)
+      state.exitsToday++
+      record(t, 'out', v)
+    }
+  }
+
+  /** Whitelisted staff cars arrive before opening and leave after closing. */
+  function staffCars(t) {
+    const h = hourOf(t)
+    for (const w of state.whitelist.values()) {
+      if (w.commutes && h >= w.arriveHour && h < 12 && w.lastDay !== dayStart(t)) {
+        w.lastDay = dayStart(t)
+        park(t, 'GATE-P-DECK', 'car', w.plate, dayStart(t) + (22.2 + w.arriveHour - 9) * HOUR, w.id)
+      }
+    }
+  }
+
+  function runGate(g, wanting, t, dt, kind) {
+    const arrivals = Math.min(wanting, Math.max(0, GIVE_UP - g.waiting))
+    const working = g.barrier.status === 'working'
+    g.perMin = lag(g.perMin, (arrivals / dt) * 60, dt, 90)
+    const perMin = gatePerMin(g, kind)
+    g.waiting += arrivals
+    const pass = Math.min(g.waiting, (perMin * dt) / 60)
+    g.waiting -= pass
+    g.passed += pass
+    g.passPerMin = lag(g.passPerMin, (pass / dt) * 60, dt, 60)
+    // Random bunching adds a few cars at a working gate; behind a dead barrier the queue is simply the cars waiting.
+    const load = working ? Math.min(0.9, g.perMin / perMin) : 0
+    g.queue = lag(g.queue, g.waiting + (load * load) / (1 - load), dt, 45)
+    for (g.credit += pass; g.credit >= 1; g.credit--) park(t, g.id, kind)
+  }
+
+  return {
+    state,
+    used,
+    newPlate,
+    totals: () => [...zones.values()].reduce((s, z) => ({
+      cars: s.cars + used(z, 'car'), twoWheelers: s.twoWheelers + used(z, 'twoWheeler'),
+    }), { cars: 0, twoWheelers: 0 }),
+    /** @param {'working'|'fault'} status */
+    setBarrier: (gateId, status, t) => Object.assign(gates.get(gateId).barrier, { status, since: t }),
+    /** @param {number} visitors people arriving at the mall in this step */
+    step(t, dt, visitors) {
+      if (dayStart(t) !== state.day) {
+        state.day = dayStart(t)
+        state.entriesToday = 0
+        state.exitsToday = 0
+        state.turnedAway = 0
+      }
+      state.guide = weekday(t) === PARKING_STORY.signWeekday && hourOf(t) >= PARKING_STORY.signFromHour && state.guideOffDay !== dayStart(t)
+      leave(t)
+      staffCars(t)
+      const base = [...zones.values()].filter((z) => z.gateId === 'GATE-P-BASE')
+      const room = base.reduce((s, z) => s + z.free.car.length, 0) / base.reduce((s, z) => s + z.cars, 0)
+      const cars = visitors * CARS_PER_VISITOR
+      const usual = cars * BASE_SHARE * clamp(room * 5, 0.2, 1)
+      const wanted = state.wave && isOpen(t) ? (state.wave * dt) / 60 : usual
+      const diverted = state.redirect ? wanted * DIVERTED : 0
+      runGate(gates.get('GATE-P-BASE'), wanted - diverted, t, dt, 'car')
+      runGate(gates.get('GATE-P-DECK'), cars - usual + diverted, t, dt, 'car')
+      runGate(gates.get('GATE-P-TW'), visitors * TW_PER_VISITOR, t, dt, 'twoWheeler')
+    },
+  }
+}
+
+/** Vehicles a minute the gate can let in; the state of its barrier decides. */
+export const gatePerMin = (g, kind = 'car') => (g.barrier.status === 'working' ? g.lanes * LANE_PER_MIN[kind] : PARKING_STORY.handLiftPerMin)
+/** Cars that no longer fit in the entry lane. */
+export const carsOnRoad = (g) => (g.id === PARKING_STORY.gateId ? Math.max(0, Math.round(g.queue) - PARKING_STORY.laneHolds) : 0)
+export const DIVERTED_SHARE = DIVERTED

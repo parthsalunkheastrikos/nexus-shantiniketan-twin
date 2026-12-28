@@ -1,0 +1,117 @@
+# CI for JavaScript/TypeScript projects (npm, pnpm or yarn - detected from the lockfile).
+# Runs only the package.json scripts that exist: typecheck, lint, test, build.
+# Actions are pinned to commit SHAs; Dependabot (github-actions ecosystem) keeps them fresh.
+name: CI [app]
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**/*.md", "docs/**", ".claude/**"]
+  pull_request:
+    paths-ignore: ["**/*.md", "docs/**", ".claude/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-app-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Typecheck, lint, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # If the app lives in a subfolder (e.g. frontend/), set it here.
+    defaults:
+      run:
+        working-directory: app
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+      # Many frameworks validate env vars at build time. Put safe placeholders here, never real secrets.
+      SKIP_ENV_VALIDATION: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Detect package manager and scripts
+        id: detect
+        run: |
+          if [ -f pnpm-lock.yaml ]; then pm=pnpm; install="pnpm install --frozen-lockfile"
+          elif [ -f yarn.lock ]; then pm=yarn; install="yarn install --immutable || yarn install --frozen-lockfile"
+          elif [ -f package-lock.json ]; then pm=npm; install="npm ci"
+          else pm=npm; install="npm install --no-audit --no-fund"; echo "::warning::No lockfile committed. Commit one for reproducible builds."
+          fi
+          echo "pm=$pm" >> "$GITHUB_OUTPUT"
+          echo "PM=$pm" >> "$GITHUB_ENV"
+          echo "install=$install" >> "$GITHUB_OUTPUT"
+          node -e '
+            const s = require("./package.json").scripts || {};
+            const has = (n) => Boolean(s[n]) && !/no test specified/.test(s[n]);
+            const out = require("fs").createWriteStream(process.env.GITHUB_OUTPUT, { flags: "a" });
+            for (const n of ["typecheck", "lint", "test", "test:unit", "build"]) out.write(`${n.replace(":", "_")}=${has(n)}\n`);
+            out.write(`tsc=${!s.typecheck && require("fs").existsSync("tsconfig.json")}\n`);
+          '
+
+      - name: Install pnpm
+        if: steps.detect.outputs.pm == 'pnpm'
+        run: npm install -g pnpm@latest
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+          # Or pin the project's version: node-version-file: .nvmrc
+          cache: ${{ steps.detect.outputs.pm }}
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install dependencies
+        env:
+          INSTALL: ${{ steps.detect.outputs.install }}
+        run: eval "$INSTALL"
+
+      - name: Typecheck (script)
+        if: steps.detect.outputs.typecheck == 'true'
+        run: $PM run typecheck
+      - name: Typecheck (tsc --noEmit)
+        if: steps.detect.outputs.tsc == 'true'
+        run: npx --no-install tsc --noEmit || npx -y -p typescript tsc --noEmit
+
+      - name: Lint
+        if: steps.detect.outputs.lint == 'true'
+        run: $PM run lint
+
+      - name: Unit tests
+        if: steps.detect.outputs.test_unit == 'true'
+        run: $PM run test:unit
+      - name: Tests
+        if: steps.detect.outputs.test == 'true' && steps.detect.outputs.test_unit != 'true'
+        run: $PM run test
+
+      - name: Server tests
+        run: $PM run test:server
+
+      - name: Build
+        if: steps.detect.outputs.build == 'true'
+        run: $PM run build
+
+  dependency-review:
+    # Free on public repos only. On private repos it needs paid GitHub Code Security,
+    # so private repos rely on osv-scanner in security.yml instead.
+    name: Dependency review
+    if: github.event_name == 'pull_request' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: on-failure

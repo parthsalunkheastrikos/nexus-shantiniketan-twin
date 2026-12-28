@@ -1,0 +1,23 @@
+import { lazy, StrictMode, Suspense } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import './index.css'
+import { ErrorBoundary } from './ui/ErrorBoundary'
+import { Loading } from './ui/Loading'
+
+const TwinApp = lazy(() => import('./TwinApp'))
+const PAGES: Record<string, ReturnType<typeof lazy>> = {
+  '/tenant': lazy(() => import('./pages/TenantPage')), '/staff': lazy(() => import('./pages/StaffPage')), '/feedback': lazy(() => import('./pages/VisitorPage')),
+}
+const Page = PAGES[location.pathname.replace(/\/$/, '')] ?? TwinApp
+const small = Page !== TwinApp
+
+// The dev server may run this file again after an edit: keep one root per page.
+const host = document.getElementById('root') as HTMLElement & { root?: Root }
+host.root ??= createRoot(host)
+host.root.render(
+  <StrictMode>
+    <ErrorBoundary>
+      <Suspense fallback={small ? null : <Loading />}><Page /></Suspense>
+    </ErrorBoundary>
+  </StrictMode>,
+)

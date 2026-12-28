@@ -1,0 +1,10 @@
+[
+  {"id":"s1","text":"Safety and security come first. This is the Nexus Shantiniketan digital twin. The security screen shows what the video analytics watch for, and the rule behind each alert. Everything you will see is simulated for this demonstration."},
+  {"id":"s2","text":"A bag is left alone at an entrance. The camera turns to it, marks it, and raises the alert. The team sees what happened, and why. The security lead approves the cordon, and visitors are sent to other entrances."},
+  {"id":"s3","text":"After closing time, someone enters the plant area. The intrusion is flagged in seconds, and the corridor is locked once approved. A person falls beside an escalator. First aid is sent, and the escalator is stopped."},
+  {"id":"s4","text":"Crowding is flagged early, before it becomes a danger. A long stay near an entrance brings a polite check, and nobody is identified. If a camera is covered, the system notices, and uses the cameras around it."},
+  {"id":"s5","text":"All cameras come together on one video wall, with one search. Describe what someone was wearing, and follow their path. No faces, and no names."},
+  {"id":"s6","text":"Now the building. The utility supply fails. One diesel generator takes the load, and the second does not start. The facility manager approves load shedding. Lights dim, and some escalators pause. The second generator is started, the load is shared, and diesel is watched. When the supply returns, everything is restored."},
+  {"id":"s7","text":"Lighting is controlled floor by floor, and nothing changes until someone approves it. Water tanks, pumps, chillers, air handlers, lifts and fire panels are all on one screen. Fire panels are watched only. Energy is shown by system and by floor."},
+  {"id":"s8","text":"Staff receive their tasks on their phones, and guard rounds are tracked. Every rule is visible, and Nexus can change it. Security and operations, in one picture. Nothing replaced, everything connected."}
+]

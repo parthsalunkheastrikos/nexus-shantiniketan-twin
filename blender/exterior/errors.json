@@ -1,0 +1,292 @@
+{
+ "ext01": {
+  "n": 40,
+  "main_rms": 0.596,
+  "main_max": 0.926,
+  "panel_rms": 0.427,
+  "panel_median": 0.332,
+  "panel_max": 0.909,
+  "panel_within_1m": 1.0,
+  "shared_rms": 0.461,
+  "px_rms": 8.701,
+  "worst": [
+   [
+    0.93,
+    "('S', 'Aw', 'a', 'dL')"
+   ],
+   [
+    0.91,
+    "('S', 'B3', 'b', 'dB')"
+   ],
+   [
+    0.8,
+    "('S', 'B4', 'b', 'dB')"
+   ],
+   [
+    0.74,
+    "('S', 'Aw', 'T', 'dL')"
+   ]
+  ]
+ },
+ "ext02": {
+  "n": 37,
+  "main_rms": 0.118,
+  "main_max": 0.192,
+  "panel_rms": 0.286,
+  "panel_median": 0.229,
+  "panel_max": 0.569,
+  "panel_within_1m": 1.0,
+  "shared_rms": 0.279,
+  "px_rms": 2.451,
+  "worst": [
+   [
+    0.57,
+    "('S', 'B3', 'b', 'dB')"
+   ],
+   [
+    0.49,
+    "('S', 'C1', 'b', 'dB')"
+   ],
+   [
+    0.49,
+    "('S', 'B4', 'b', 'dB')"
+   ],
+   [
+    0.48,
+    "('S', 'C2', 'c', 'dB')"
+   ]
+  ]
+ },
+ "ext03": {
+  "n": 73,
+  "main_rms": 0.374,
+  "main_max": 0.538,
+  "panel_rms": 0.364,
+  "panel_median": 0.257,
+  "panel_max": 0.705,
+  "panel_within_1m": 1.0,
+  "shared_rms": 0.366,
+  "px_rms": 2.246,
+  "worst": [
+   [
+    0.7,
+    "('S', 'Cd', 'b', 'dK')"
+   ],
+   [
+    0.68,
+    "('E', 'F3', 'a', 'dB')"
+   ],
+   [
+    0.68,
+    "('S', 'C2', 'b', 'dB')"
+   ],
+   [
+    0.68,
+    "('E', 'F1', 'a', 'dB')"
+   ]
+  ]
+ },
+ "ext04": {
+  "n": 85,
+  "main_rms": 0.31,
+  "main_max": 0.61,
+  "panel_rms": 0.317,
+  "panel_median": 0.206,
+  "panel_max": 0.829,
+  "panel_within_1m": 1.0,
+  "shared_rms": 0.37,
+  "px_rms": 2.981,
+  "worst": [
+   [
+    0.83,
+    "('E', 'H6', 'c', 'dB')"
+   ],
+   [
+    0.78,
+    "('E', 'F1', 'a', 'dB')"
+   ],
+   [
+    0.78,
+    "('E', 'H1', 'd', 'dD')"
+   ],
+   [
+    0.72,
+    "('E', 'E1', 'a', 'dA')"
+   ]
+  ]
+ },
+ "ext05": {
+  "n": 28,
+  "main_rms": 0.271,
+  "main_max": 0.37,
+  "panel_rms": 0.274,
+  "panel_median": 0.204,
+  "panel_max": 0.576,
+  "panel_within_1m": 1.0,
+  "shared_rms": 0.273,
+  "px_rms": 3.111,
+  "worst": [
+   [
+    0.58,
+    "('S', 'Dj', 'c', 'dD')"
+   ],
+   [
+    0.52,
+    "('S', 'Dj', 'd', 'dD')"
+   ],
+   [
+    0.49,
+    "('E', 'F1', 'a', 'dB')"
+   ],
+   [
+    0.42,
+    "('S', 'Bb', 'b', 'dB')"
+   ]
+  ]
+ },
+ "ext06": {
+  "n": 44,
+  "main_rms": 0.369,
+  "main_max": 0.488,
+  "panel_rms": 0.272,
+  "panel_median": 0.208,
+  "panel_max": 0.597,
+  "panel_within_1m": 1.0,
+  "shared_rms": 0.269,
+  "px_rms": 1.336,
+  "worst": [
+   [
+    0.6,
+    "('S', 'AJ2', 'T', 'dL')"
+   ],
+   [
+    0.59,
+    "('S', 0, 'Rt', 0)"
+   ],
+   [
+    0.49,
+    "('S', 0, 'Rb', 0)"
+   ],
+   [
+    0.49,
+    "('S', 'Pw', 'a', 0)"
+   ]
+  ]
+ },
+ "ext08": {
+  "n": 10,
+  "main_rms": 0.51,
+  "main_max": 1.138,
+  "panel_rms": 1.119,
+  "panel_median": 1.086,
+  "panel_max": 1.577,
+  "panel_within_1m": 0.333,
+  "shared_rms": 0.747,
+  "px_rms": 1.09,
+  "worst": [
+   [
+    1.58,
+    "('S', 'A7', 'T', 'dA')"
+   ],
+   [
+    1.14,
+    "('SE', 0, 'T', 'dA')"
+   ],
+   [
+    1.09,
+    "('S', 'A5', 'T', 'dL')"
+   ],
+   [
+    0.48,
+    "('SE', 0, 'a', 'dA')"
+   ]
+  ]
+ },
+ "ext10": {
+  "n": 15,
+  "main_rms": 0.237,
+  "main_max": 0.326,
+  "panel_rms": 0.348,
+  "panel_median": 0.278,
+  "panel_max": 0.544,
+  "panel_within_1m": 1.0,
+  "shared_rms": 0.315,
+  "px_rms": 4.379,
+  "worst": [
+   [
+    0.54,
+    "('S', 'A5', 'a', 'dL')"
+   ],
+   [
+    0.5,
+    "('S', 'A5', 'T', 'dL')"
+   ],
+   [
+    0.44,
+    "('S', 'AJ2', 'a', 'dL')"
+   ],
+   [
+    0.33,
+    "('S', 'Aw', 'T', 'dL')"
+   ]
+  ]
+ },
+ "ext12": {
+  "n": 17,
+  "main_rms": 0.623,
+  "main_max": 0.961,
+  "panel_rms": 0.35,
+  "panel_median": 0.239,
+  "panel_max": 0.726,
+  "panel_within_1m": 1.0,
+  "shared_rms": 0.43,
+  "px_rms": 4.016,
+  "worst": [
+   [
+    0.96,
+    "('SE', 0, 'T', 'dA')"
+   ],
+   [
+    0.73,
+    "('S', 'Dj', 'c', 'dD')"
+   ],
+   [
+    0.61,
+    "('SE', 0, 'a', 'dA')"
+   ],
+   [
+    0.59,
+    "('S', 'C2', 'c', 'dB')"
+   ]
+  ]
+ },
+ "ext13": {
+  "n": 20,
+  "main_rms": 0.152,
+  "main_max": 0.218,
+  "panel_rms": 0.485,
+  "panel_median": 0.441,
+  "panel_max": 0.811,
+  "panel_within_1m": 1.0,
+  "shared_rms": 0.451,
+  "px_rms": 5.255,
+  "worst": [
+   [
+    0.81,
+    "('S', 'B3', 'b', 'dB')"
+   ],
+   [
+    0.66,
+    "('S', 'AJ4', 'T', 'dL')"
+   ],
+   [
+    0.64,
+    "('S', 'B4', 'b', 'dB')"
+   ],
+   [
+    0.57,
+    "('S', 'B3', 'a', 'dB')"
+   ]
+  ]
+ }
+}

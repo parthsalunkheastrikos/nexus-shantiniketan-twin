@@ -1,0 +1,13 @@
+# gitleaks config: default rules plus allowlists for files that only hold placeholders.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Placeholder and fixture files"
+paths = [
+  '''(^|/)\.env\.(example|sample|template)$''',
+  '''(^|/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock)$''',
+  '''(^|/)(__fixtures__|fixtures|testdata)/''',
+]
+# Sample share token from the simulator's example output in docs/API.md, not a credential.
+regexes = ['''0bnh25j1tybxte1oc5jcl0ecw1mn''']

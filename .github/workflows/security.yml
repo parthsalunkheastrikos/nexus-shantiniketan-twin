@@ -1,0 +1,97 @@
+# Security checks that work on PRIVATE repos with no paid plan:
+#   gitleaks     - committed secrets (full history)
+#   osv-scanner  - known-vulnerable dependencies in every lockfile (npm, pnpm, pip, uv, go, cargo, ...)
+#   semgrep      - SAST with the free community ruleset, no login
+#   zizmor       - insecure GitHub Actions workflows
+# Findings fail the job and print in the log; nothing is uploaded to GitHub code scanning,
+# because SARIF upload to private repos needs paid GitHub Code Security.
+# Public repos additionally get CodeQL (codeql.yml) and dependency review (ci-node.yml).
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "23 4 * * 1" # weekly, catches new CVEs in unchanged code
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GITLEAKS_VERSION: "8.30.1"
+  OSV_SCANNER_VERSION: "2.7.1"
+  ZIZMOR_VERSION: "1.33.1"
+
+jobs:
+  secrets:
+    name: Secrets (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks (checksum verified)
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          file="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$file" "$base/$file"
+          curl -sSfL -o checksums.txt "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep " $file\$" checksums.txt | sha256sum -c -
+          tar -xzf "$file" gitleaks && sudo mv gitleaks /usr/local/bin/
+      - name: Scan git history
+        run: gitleaks git . --redact --verbose --exit-code 1
+
+  dependencies:
+    name: Vulnerable dependencies (osv-scanner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install osv-scanner
+        run: |
+          curl -sSfL -o osv-scanner "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
+          chmod +x osv-scanner && sudo mv osv-scanner /usr/local/bin/
+      - name: Scan lockfiles
+        # Ignore a specific advisory with an osv-scanner.toml at the repo root (reason + expiry required).
+        run: |
+          set +e
+          osv-scanner scan source -r .
+          rc=$?
+          if [ "$rc" -eq 128 ]; then echo "No lockfiles found - nothing to scan."; exit 0; fi
+          exit "$rc"
+
+  sast:
+    name: SAST (semgrep)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: semgrep/semgrep:1.189.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Scan
+        # p/default = Semgrep's curated free ruleset. Add p/owasp-top-ten or p/secrets for more coverage.
+        # Silence a false positive inline with:  // nosemgrep: <rule-id>   (and say why)
+        run: semgrep scan --config p/default --error --metrics off --exclude "**/*.test.*" --exclude "**/tests/**"
+
+  workflows:
+    name: Workflow security (zizmor)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Audit .github/workflows
+        run: pipx run "zizmor==${ZIZMOR_VERSION}" --format github --min-severity medium .github/workflows

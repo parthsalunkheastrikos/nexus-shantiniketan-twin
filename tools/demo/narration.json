@@ -1,0 +1,15 @@
+[
+  {"id":"01-arrival","text":"This is Nexus Shantiniketan, as a living digital twin. Every floor and every store, built from the mall's floor plans. The live readings you will see are simulated for this demonstration."},
+  {"id":"02-inside","text":"Step inside, and it is the mall you know. Walk the atrium, look across the floors, or open any one of them."},
+  {"id":"03-store","text":"Pick any store. See how busy it is around the shop, how comfortable it feels, and which cameras cover it."},
+  {"id":"04-search","text":"Cameras across the mall come together in one place, with one search. Describe what someone was wearing, and follow their path. No faces, and no names."},
+  {"id":"05a-queue","text":"Now, a Saturday evening. A barrier stops responding, and cars begin to queue."},
+  {"id":"05b-why","text":"The twin shows what happened, when it started, and why."},
+  {"id":"05c-act","text":"Staff approve each step. The signs change, cars move to free parking, and the queue clears."},
+  {"id":"05d-prevent","text":"Then it looks back at earlier weekends, and suggests how to stop it happening again."},
+  {"id":"06a-ask","text":"Ask a plain question. Why was the food court warm on Saturday afternoon? The answer comes with its evidence."},
+  {"id":"06b-energy","text":"Cooling and lighting can follow the visitors, not just the clock."},
+  {"id":"07-care","text":"Washrooms are cleaned when they are used. Tenants ask for footage, and receive it, approved and logged."},
+  {"id":"07b-approve","text":"The security lead approves before anything is shared. The tenant gets a secure link, and every view is recorded."},
+  {"id":"08-close","text":"One mall, one picture. Nothing replaced, everything connected."}
+]
