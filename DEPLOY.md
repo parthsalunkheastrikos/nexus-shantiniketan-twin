@@ -1,14 +1,14 @@
 # Deploy: Nexus Shantiniketan twin on astrikos.xyz
 
-POC name `nexus`. Ports 3303 / 4303 are the next free pair in the deployment convention: add the row
-`| nexus | 3303 | 4303 | live |` to the port registry before deploying.
+POC name `nexus`. Ports 3385 / 4385. Add the row
+`| nexus | 3385 | 4385 | live |` to the port registry before deploying.
 
 ## Processes
 
 | Tier | Port | Subdomain | pm2 name | Cloudflare | nginx file |
 | --- | --- | --- | --- | --- | --- |
-| Frontend (static SPA) | 3303 | `nexus.astrikos.xyz` | `nexus_3303` | Orange | `astrikos.conf` |
-| Backend (REST + websocket) | 4303 | `nexus-api.astrikos.xyz` | `nexus_be_4303` | **Gray** | `astriverse.conf` |
+| Frontend (static SPA) | 3385 | `nexus.astrikos.xyz` | `nexus_3385` | Orange | `astrikos.conf` |
+| Backend (REST + websocket) | 4385 | `nexus-api.astrikos.xyz` | `nexus_be_4385` | **Gray** | `astriverse.conf` |
 
 ## On the server
 
@@ -29,10 +29,10 @@ npm install
 npm run build                                   # -> app/dist
 
 # Frontend
-pm2 start serve --name "nexus_3303" -- ./dist -s -p 3303
+pm2 start serve --name "nexus_3385" -- ./dist -s -p 3385
 
 # Backend. ALLOWED_ORIGINS is the frontend address, exactly as the browser shows it.
-PORT=4303 ALLOWED_ORIGINS=https://nexus.astrikos.xyz:8443 pm2 start server/index.mjs --name "nexus_be_4303"
+PORT=4385 ALLOWED_ORIGINS=https://nexus.astrikos.xyz:8443 pm2 start server/index.mjs --name "nexus_be_4385"
 
 pm2 save
 ```
@@ -52,7 +52,7 @@ server {
     server_name nexus.astrikos.xyz;
     location / {
         add_header 'Access-Control-Allow-Origin' '*' always;
-        proxy_pass http://127.0.0.1:3303;
+        proxy_pass http://127.0.0.1:3385;
     }
 }
 ```
@@ -67,7 +67,7 @@ server {
     ssl_certificate_key /etc/certs/astrikos.xyz/privkey.pem;
     server_name nexus-api.astrikos.xyz;
     location / {
-        proxy_pass http://127.0.0.1:4303;
+        proxy_pass http://127.0.0.1:4385;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection $connection_upgrade;
