@@ -8,7 +8,7 @@ import { useFetch } from '../useFetch'
 import { Head, row, Waiting } from './LayerPanels'
 
 export function ParkingPanel() {
-  const { data: p } = useFetch(api.parking, 'parking', 3000), { data: reads } = useFetch(() => api.anpr({ limit: 6 }), 'anpr', 6000), view = useTwin((s) => s.view)
+  const { data: p } = useFetch(api.parking, 'parking', 3000), { data: reads } = useFetch(() => api.anpr({ limit: 12 }), 'anpr', 6000), view = useTwin((s) => s.view)
   if (!p) return <><Head title="Parking" line="Bays, entries and signs, run by 360 Info Solutions" /><Waiting /></>
   return (
     <>
