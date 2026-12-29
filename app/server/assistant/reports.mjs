@@ -1,5 +1,6 @@
 // Daily and weekly reports, computed from stored history and the incident and ticket registers.
 import { clockText, DAY, dayStart, dayText, iso } from '../lib/time.mjs'
+import { advise } from '../insight/advice.mjs'
 import { average, peak, total } from '../sim/history.mjs'
 import { chart, fmt, openIncident, plural, row, whole } from './reply.mjs'
 
@@ -22,6 +23,13 @@ function figures(w, from, to) {
   }
 }
 
+/** The advice open now, whatever day the report is about. */
+function recommendations(w) {
+  const open = advise(w).filter((c) => c.status === 'proposed').slice(0, 5)
+  if (!open.length) return 'The readings support no recommendation right now.'
+  return `As of ${dayText(w.t)}, ${clockText(w.t)}: ${open.map((c) => `${c.title}, ${c.who.toLowerCase()} by ${dayText(c.dueAt)} ${clockText(c.dueAt)}`).join('; ')}.`
+}
+
 function sections(w, f) {
   const comfort = f.warm.length
     ? f.warm.map((x) => `${x.zone.name} was at or above ${f.warmFrom} °C in ${x.minutes / 15} quarter-hour readings (peak ${fmt(x.peakC)} °C)`).join('. ')
@@ -36,6 +44,7 @@ function sections(w, f) {
     { title: 'Incidents', text: f.incidents.length
       ? `${plural(f.incidents.length, 'incident')}, ${f.closed.length} closed${f.closed.length ? ` in ${f.minutesToClose} minutes on average` : ''}: ${f.incidents.map((i) => `${i.def.title} (${i.status})`).join('; ')}.`
       : 'No incidents.' },
+    { title: 'Recommendations', text: recommendations(w) },
   ]
 }
 

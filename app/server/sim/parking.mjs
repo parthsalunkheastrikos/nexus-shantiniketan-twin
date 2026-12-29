@@ -19,6 +19,9 @@ const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
 
 export const normalisePlate = (text) => text.toUpperCase().replace(/[^A-Z0-9]/g, '')
 
+/** Visitor vehicles inside for `hours` or more, longest first. Registered and pass vehicles are left out. */
+export const overstayed = (state, t, hours) => [...state.parked.values()].filter((v) => !v.whitelistId && t - v.enteredAt >= hours * HOUR).sort((a, b) => a.enteredAt - b.enteredAt)
+
 export function createParking(assets, seed, rules) {
   const rng = stream(seed, 'parking')
   const zones = new Map(assets.filter((a) => a.type === 'parkingZone').map((a) => {

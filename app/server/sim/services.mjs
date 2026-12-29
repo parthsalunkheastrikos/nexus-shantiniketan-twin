@@ -53,7 +53,7 @@ export function createServices(assets, { people, climate, energy, washrooms }, s
       for (const c of state.circuits) {
         const load = people.state.zones.get(c.zone)
         c.on = lightsOn(t)
-        c.level = lightingLevel(t, load.people / load.capacity) * energy.state.lightFactor(climate.zones.get(c.zone).level)
+        c.level = lightingLevel(t, load.people / load.capacity) * energy.state.lightFactor(climate.zones.get(c.zone).level, t)
         c.kw = climate.zones.get(c.zone).areaSqm * 0.006 * c.level
       }
       for (const f of state.fcus) {

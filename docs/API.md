@@ -3352,3 +3352,28 @@ After a reset every staff role has at least one open task: roles with nothing el
 - `POST /api/lighting` `{ level: <floor id>|'all', percent: 40..100, role }`: facility or mall manager only (demo role check, not authentication). Returns the same view as `/api/building`.
 - `GET /api/security/analytics`: each thing the video analytics watch for, with its rule, count in 24 h and any active incident.
 - Scenario `power-failure` and rule `power-supply` were added.
+
+## Advice
+
+Cards worked out from stored readings. Every threshold is a rule of category `advice` (`GET /api/rules?category=advice`), except the repeat
+patterns (`prevent-min-occurrences`) and the overstay limit. No card when the readings do not cross a rule.
+
+### GET /api/advice
+
+```ts
+interface Advice { id: string; area: 'security'|'lighting'|'power'|'dg'|'parking'|'comfort'|'washrooms'|'crowd'|'tenants'|'footfall'
+  title: string; readings: { label: string; value: number|string; unit?: string }[]; effect: string /* starts with "Estimate:" */
+  role: StaffRole; who: string; dueAt: string; urgency: 'high'|'medium'|'low'; rule: string
+  status: 'proposed'|'approved'|'done'; ticketId?: string; approvedAt?: string; approvedBy?: StaffRole; doneAt?: string
+  outcome?: { worked: boolean|null /* null = too early to tell */; text: string } }
+```
+
+`{ advice: Advice[]; note: string; simulated: true }`, ranked by area (security first), then urgency, then `dueAt`.
+
+### POST /api/advice/:id/approve
+
+Body `{ role }`: the card's role or `mall-manager`. Creates a ticket of kind `advice` (ids `TKT-A0001`) due at `dueAt`. Returns 201
+`{ advice }`; 403 for another role, 404 when the card is gone, 409 when already approved. Completing the ticket applies the change in the
+simulation (dims the lights, refills the tank and so on), and `outcome` then compares the readings before and after.
+
+Daily and weekly reports now carry a `Recommendations` section: the advice open at the time of asking.

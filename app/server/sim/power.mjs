@@ -14,7 +14,7 @@ export function createPower(assets, energy) {
   const sets = assets.filter((a) => a.type === 'dg').map((a, i) => ({
     id: a.id, status: 'standby', blocked: false, kw: 0, fuelL: DG_TANK_L * (i ? 0.76 : 0.82), runMin: 0, coolUntil: 0,
   }))
-  const state = { grid: true, lostAt: 0, source: 'grid', sets, /** who changed what, newest last */ log: [] }
+  const state = { grid: true, lostAt: 0, source: 'grid', sets, /** last approved test run */ testedAt: null, /** who changed what, newest last */ log: [] }
   const note = (t, role, text) => {
     state.log.push({ at: t, role, text })
     if (state.log.length > 50) state.log.shift()

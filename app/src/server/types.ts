@@ -139,3 +139,8 @@ export interface Building {
   log: { at: string; by: string; text: string }[]
 }
 export interface Analytics { analytics: { name: string; scenarioId: string | null; ruleId: string | null; logic: string; count24h: number; activeIncidentId: string | null }[]; camerasOk: number; cameras: number }
+export interface Advice {
+  id: string; area: 'security' | 'lighting' | 'power' | 'dg' | 'parking' | 'comfort' | 'washrooms' | 'crowd' | 'tenants' | 'footfall'; title: string
+  readings: { label: string; value: number | string; unit?: string }[]; effect: string; role: StaffRole; who: string; dueAt: string; urgency: 'high' | 'medium' | 'low'; rule: string
+  status: 'proposed' | 'approved' | 'done'; ticketId?: string; approvedAt?: string; doneAt?: string; outcome?: { worked: boolean | null; text: string }
+}

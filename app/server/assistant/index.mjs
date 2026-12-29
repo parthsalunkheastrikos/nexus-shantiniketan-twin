@@ -1,6 +1,7 @@
 // S!a, offline: a rule-based intent matcher. There is no language model. Each intent computes its answer
 // from the simulator's stored history and current state, and unknown questions get an honest refusal.
 import { clockText, dayStart, dayText } from '../lib/time.mjs'
+import * as advice from './advice.mjs'
 import { airQuality, readZone, whyWarm } from './comfort.mjs'
 import * as ops from './operations.mjs'
 import { repeatPattern } from './prevention.mjs'
@@ -18,6 +19,13 @@ const INTENTS = [
   { id: 'daily-report', match: /\b(daily|day|today'?s|yesterday'?s)\b.*\b(report|summary)\b|\b(report|summary|summari[sz]e)\b.*\b(today|yesterday|day)\b/, answer: reportReply('daily'), example: 'Give me the daily report' },
   { id: 'weekly-report', match: /\bweek(ly)?\b.*\b(report|summary)\b|\b(report|summary|summari[sz]e)\b.*\bweek\b/, answer: reportReply('weekly'), example: 'Give me the weekly report' },
   { id: 'prevent', match: /\b(prevent|patterns?|repeat(s|ed|ing)?|keeps? (on )?happening|happen(s|ed)? (again|before))\b/, answer: repeatPattern, example: 'Is there a repeat pattern in the parking queue?' },
+  { id: 'overstay', match: /\boverstay|\blong[- ]?stay(ers?)?\b|\bpark(ed|ing)?\b.*\b(more than|over|longer than)\b.*\bhours?\b/, answer: advice.overstay, live: true, example: 'Has any car been parked for more than 4 hours?' },
+  { id: 'weekend', match: /\b(before|for|ready|prepare|plan)\b.*\bweekend\b/, answer: advice.weekend, live: true, example: 'What should we do before this weekend?' },
+  { id: 'store-attention', match: /\b(store|shop|tenant)s?\b.*\b(attention|need(s|ing)? (a )?(help|call)|at risk)\b/, answer: advice.stores, live: true, example: 'Which store needs attention?' },
+  { id: 'losing-visitors', match: /\b(stores?|shops?|tenants?)\b.*\b(losing|lost|fewer|dropp?(ed|ing)?|falling)\b.*\b(visitors|footfall|customers)\b/, answer: advice.losing, live: true, example: 'Which tenants are losing visitors?' },
+  { id: 'grow-footfall', match: /\b(increase|improve|grow|boost|raise|more|bring)\b.*\b(footfall|visitors|customers)\b/, answer: advice.footfall, live: true, example: 'How can we increase footfall?' },
+  { id: 'save-energy', match: /\b(save|saving|reduce|cut|lower)\b.*\b(energy|power|electricity|kwh)\b|\b(energy|power|electricity)\b.*\bsaving/, answer: advice.energy, live: true, example: 'How can we save energy?' },
+  { id: 'focus', match: /\bfocus\b|\bpriorit|\bwhat (should|do) (i|we) (need to )?do\b|\bwhat to do\b|\badvi[cs]e\b|\brecommend/, answer: advice.focus, live: true, example: 'What should I focus on today?' },
   { id: 'find-car', match: /\bfind\b.*\b(car|vehicle|bike)\b|\bwhere\b.*\b(car|vehicle|bike) \b|\bparked\b.*\b[a-z]{2}\s?\d{2}\b|\b[a-z]{2}[\s-]?\d{2}[\s-]?[a-z]{1,3}[\s-]?\d{4}\b/, answer: ops.findCar, live: true, example: 'Where is my car KA 00 NX 1001?' },
   { id: 'why-warm', match: /\b(warm|hot|heat|temperature|stuffy|uncomfortable)\b/, answer: whyWarm, example: 'Why was the food court warm on Saturday afternoon?' },
   { id: 'air-quality', match: /\bco2\b|\bair quality\b|\bfresh air\b|\bventilation\b/, answer: airQuality, live: true, example: 'How is the air quality now?' },
@@ -39,7 +47,8 @@ const WHERE_IS = { id: 'where-is', match: /\b(where|which floor|locate|find|show
 const FUTURE = /\btomorrow\b|\bnext (week|month|year|weekend)\b|\bforecast\b|\bpredict|\bwill\b/
 const UNKNOWN = /\b(sales|revenue|turnover|profit|rent|salary|weather|rain|staff names?|phone|contact)\b/
 
-export const suggestions = () => [...INTENTS, WHERE_IS].map((i) => i.example)
+/** The advice question leads: it is the one people should try first. */
+export const suggestions = () => [...INTENTS, WHERE_IS].sort((a, b) => (b.id === 'focus') - (a.id === 'focus')).map((i) => i.example)
 
 const refusal = (w, why = '') => cannot(`${why}${why ? ' ' : ''}I can't answer that from the data I have. I hold simulated readings from ${dayText(w.history.range().from)} to now (${dayText(w.t)}, ${clockText(w.t)}) on footfall, comfort, energy, parking, washrooms, queues, cameras and incidents.`)
 

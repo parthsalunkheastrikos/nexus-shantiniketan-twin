@@ -35,7 +35,9 @@ export function createEnergy(site, assets, people, climate) {
     totalKw: 0, kwhToday: 0, coolingKw: 0, stages: 0, day: 0,
     /** Load shedding during a power failure. */ shed: false,
     /** Approved lighting setting per floor, 1 = what the schedule gives. */ dim: new Map(),
-    lightFactor: (level) => (state.dim.get(level) ?? 1) * (state.shed ? 0.6 : 1),
+    /** Approved quiet-hours setting: `{ levels, from, to, factor }`. */ quiet: null,
+    lightFactor: (level, t) => (state.dim.get(level) ?? 1) * (state.shed ? 0.6 : 1)
+      * (state.quiet?.levels.includes(level) && hourOf(t) >= state.quiet.from && hourOf(t) < state.quiet.to ? state.quiet.factor : 1),
   }
 
   function runChillers(t, dt) {
@@ -81,7 +83,7 @@ export function createEnergy(site, assets, people, climate) {
     for (const [id, z] of climate.zones) {
       const zone = people.state.zones.get(id)
       const row = byLevel.get(z.level)
-      row.lighting += z.areaSqm * 0.006 * lightingLevel(t, zone.people / zone.capacity) * state.lightFactor(z.level)
+      row.lighting += z.areaSqm * 0.006 * lightingLevel(t, zone.people / zone.capacity) * state.lightFactor(z.level, t)
       row.fans += total(z.ahus.map((a) => ({ kw: a.fanKw })))
       row.cooling += z.coolingKw
     }

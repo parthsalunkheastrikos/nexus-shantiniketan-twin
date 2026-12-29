@@ -117,5 +117,25 @@ export function comfortEvidence(w, unit) {
   return { evidence, finding: { cause: 'none', text: `${temperature} and its air handlers follow their command. The cause is probably inside the store.`, ...link } }
 }
 
+/**
+ * Visitors of each store over [from, to], from the hourly summary, which reaches further back than the 15-minute store.
+ * @returns {(unit: object, from: number, to: number) => number} zone series are read once per reader
+ */
+export function visitorReader(w) {
+  const zones = new Map()
+  const series = (id) => zones.get(id) ?? zones.set(id, { people: w.history.summary(id, 'people'), stay: new Map(w.history.summary(id, 'dwellMin').map((h) => [h.t, h.avg])) }).get(id)
+  return (unit, from, to) => {
+    const p = profileOf(w, unit)
+    const { people, stay } = series(p.zone.id)
+    let sum = 0
+    for (const h of people) {
+      const hour = hourOf(h.t - HOUR / 2)
+      if (h.t <= from || h.t > to || hour < 10 || hour >= 22) continue
+      sum += (h.avg / Math.max(5, stay.get(h.t))) * 60 * p.passShare * p.capture * pull(unit.category, hour)
+    }
+    return sum
+  }
+}
+
 export const INSIGHT_DAYS = 7
 export const INSIGHT_MIN = HOUR

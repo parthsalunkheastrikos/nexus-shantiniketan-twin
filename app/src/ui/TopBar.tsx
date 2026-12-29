@@ -22,6 +22,7 @@ export function TopBar() {
           <button key={m.id} onClick={() => setMode(m.id)} aria-current={mode === m.id ? 'page' : undefined}
             className={`relative px-2.5 font-medium whitespace-nowrap transition-colors xl:px-3 ${mode === m.id ? 'text-brand after:absolute after:inset-x-2 after:bottom-0 after:h-[3px] after:bg-brand' : 'text-ink-2 hover:text-ink'}`}>{m.label}</button>
         ))}
+        <a href="/advice" className="flex items-center px-2.5 font-medium whitespace-nowrap text-ink-2 hover:text-ink xl:px-3">What to do</a>
       </nav>
       <button onClick={() => useTwin.setState({ searchOpen: true })} className="my-2 ml-auto flex w-56 min-w-0 shrink items-center gap-2 rounded-sm bg-well px-3 text-ink-2 hover:bg-brand-wash">
         <SearchIcon /><span className="truncate">Store, unit, camera, plate</span><kbd className="ml-auto text-fine whitespace-nowrap">Ctrl K</kbd>

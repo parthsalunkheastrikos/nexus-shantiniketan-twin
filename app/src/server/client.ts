@@ -1,6 +1,6 @@
 import type {
   AnprRead, Answer, ApiError, AttributeSearch, CameraEvents, Clip, Clock, Energy, Entrance, FootageRequest, FoundVehicle, Heatmap, History, Incident, NvrCapacity, Parking, PatrolRoute, Round, Rule, StaffSummary, StaffTask, StaffTasks, TenantInsights, Validation, IncidentAction, LevelId,
-  Analytics, Building, Impact, Kpi, MaintenanceCategory, Report, Scenario, StaffRole, Tenant, Ticket, Vehicle, Zone, Look,
+  Advice, Analytics, Building, Impact, Kpi, MaintenanceCategory, Report, Scenario, StaffRole, Tenant, Ticket, Vehicle, Zone, Look,
 } from './types'
 import { apiUrl } from './urls'
 
@@ -86,5 +86,7 @@ export const api = {
   impact: () => call<Impact>('/impact'),
   dailyReport: (date?: string) => call<{ report: Report }>(`/reports/daily${query({ date })}`),
   weeklyReport: () => call<{ report: Report }>('/reports/weekly'),
+  advice: () => call<{ advice: Advice[]; note: string }>('/advice'),
+  approveAdvice: (card: string, role: StaffRole) => post<{ advice: Advice }>(`/advice/${id(card)}/approve`, { role }),
   ask: (question: string) => post<Answer>('/assistant', { question }),
 }

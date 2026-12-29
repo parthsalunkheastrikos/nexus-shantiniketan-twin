@@ -44,7 +44,7 @@ export function operationsRoutes(api, ctx) {
   api.get('/tickets', (req, res) => {
     const q = query(req, ['status', 'kind', 'unitId'])
     const status = oneOf(q.status, 'status', ['open', 'in-progress', 'closed'], { optional: true })
-    const kind = oneOf(q.kind, 'kind', ['incident', 'maintenance', 'washroom', 'round'], { optional: true })
+    const kind = oneOf(q.kind, 'kind', ['incident', 'maintenance', 'washroom', 'round', 'advice'], { optional: true })
     const list = [...ctx.w.tickets.items.values()].filter((t) => (!status || t.status === status) && (!kind || t.kind === kind) && (!q.unitId || t.unitId === q.unitId))
     res.json({ tickets: list.reverse().map((t) => ticketView(t, ctx.w.t)) })
   })

@@ -15,6 +15,9 @@ export function ManagementPanel() {
       <PanelHead over="Last 7 days against the week before" title="Management" onClose={() => setPanel('none')} />
       {!k && <p className="px-4 pb-4 text-ink-2">Waiting for simulator.</p>}
       <ul className="px-4 pb-2">{k?.kpis.map((x) => <KpiRow key={x.key} kpi={x} />)}</ul>
+      <Section title="Advice">
+        <a href="/advice" className="font-medium text-brand underline underline-offset-2">What to do, why and by when</a>
+      </Section>
       <Section title="Reports">
         <div className="grid grid-cols-2 gap-1.5">
           <Button disabled={a.busy} onClick={() => void a.run(async () => setReport((await api.dailyReport()).report))}>Today</Button>

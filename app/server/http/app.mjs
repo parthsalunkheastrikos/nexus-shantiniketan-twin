@@ -9,6 +9,7 @@ import { ApiError } from '../lib/errors.mjs'
 import { buildSite } from '../model/site.mjs'
 import { clockView } from '../sim/readings.mjs'
 import { createWorld, DEFAULT_SEED } from '../sim/world.mjs'
+import { adviceRoutes } from './advice.mjs'
 import { createAuth } from './auth.mjs'
 import { buildingRoutes } from './building.mjs'
 import { coreRoutes } from './core.mjs'
@@ -87,6 +88,7 @@ export function createApp({ mall, source, seed = DEFAULT_SEED, dist = DIST, orig
   staffRoutes(api, ctx)
   tenantInsightRoutes(api, ctx)
   managementRoutes(api, ctx)
+  adviceRoutes(api, ctx)
   api.use((req) => {
     throw new ApiError(404, 'not_found', `No endpoint ${req.method} ${req.originalUrl}`)
   })

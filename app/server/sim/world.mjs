@@ -2,6 +2,7 @@
 // The model runs in fixed steps (5 s live, 60 s for history and jumps), so the state at a given simulated
 // time does not depend on the playback speed or on when the server happened to tick.
 import { PARKING_STORY } from '../config/story.mjs'
+import { createAdviceBook } from '../insight/advice.mjs'
 import { recordOf } from '../insight/pattern.mjs'
 import { badRequest, conflict } from '../lib/errors.mjs'
 import { DAY, MIN, QUARTER, START } from '../lib/time.mjs'
@@ -136,6 +137,7 @@ function build({ mall, site, assets, seed, streams, past, from, recordFrom, unti
   w.autopilot = createAutopilot(w)
   w.rounds = createRounds(w, streams)
   w.validation = createValidation(w)
+  w.advice = createAdviceBook()
   const desk = createTenantDesk(w, streams)
   seedWhitelist(w)
 

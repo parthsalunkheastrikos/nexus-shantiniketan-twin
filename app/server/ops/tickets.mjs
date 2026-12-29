@@ -17,7 +17,7 @@ export function createTickets(world, seed) {
   const items = new Map()
   const changed = new Set()
   let serial = 0
-  const extra = { round: 0, past: 0 }
+  const extra = { round: 0, past: 0, advice: 0 }
   /** Simulated housekeeping positions; ids only, no names. */
   const housekeepers = Array.from({ length: HOUSEKEEPERS }, (_, i) => {
     const level = world.site.retail[i % world.site.retail.length]
@@ -45,8 +45,8 @@ export function createTickets(world, seed) {
     /** @param {{ kind: string, title: string, priority: 'P1'|'P2'|'P3', role: string, location: object, detail?: string, assignee?: string, incidentId?: string, unitId?: string, washroomId?: string, roundId?: string, past?: boolean, slaMin?: number }} t */
     create({ slaMin, past = false, ...t }) {
       // Round alerts and simulated past requests have their own numbers, so the others stay in step with the incidents.
-      const series = t.kind === 'round' ? 'round' : past ? 'past' : null
-      const id = series ? `TKT-${series === 'round' ? 'R' : 'P'}${String(++extra[series]).padStart(4, '0')}` : `TKT-${String(++serial).padStart(4, '0')}`
+      const series = t.kind === 'round' || t.kind === 'advice' ? t.kind : past ? 'past' : null
+      const id = series ? `TKT-${series[0].toUpperCase()}${String(++extra[series]).padStart(4, '0')}` : `TKT-${String(++serial).padStart(4, '0')}`
       const ticket = { id, status: 'open', createdAt: world.t, dueAt: world.t + (slaMin ?? SLA_MIN[t.priority]) * MIN, closedAt: null, ...t, log: [] }
       items.set(id, ticket)
       note(ticket, 'system', 'Ticket created')
@@ -75,6 +75,7 @@ export function createTickets(world, seed) {
         if (action === 'complete') {
           ticket.closedAt = world.t
           if (ticket.washroomId) world.washrooms.clean(world.washrooms.rooms.get(ticket.washroomId), world.t)
+          if (ticket.adviceId) world.advice.done(world, ticket)
         }
         note(ticket, roleName(role), action === 'start' ? 'Work started' : 'Work completed')
       }
