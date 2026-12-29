@@ -27,7 +27,7 @@ function figures(w, from, to) {
 function recommendations(w) {
   const open = advise(w).filter((c) => c.status === 'proposed').slice(0, 5)
   if (!open.length) return 'The readings support no recommendation right now.'
-  return `As of ${dayText(w.t)}, ${clockText(w.t)}: ${open.map((c) => `${c.title}, ${c.who.toLowerCase()} by ${dayText(c.dueAt)} ${clockText(c.dueAt)}`).join('; ')}.`
+  return `As of ${dayText(w.t)}, ${clockText(w.t)}:\n${open.map((c, i) => `${i + 1}. ${c.title} (${c.who.toLowerCase()}, by ${dayText(c.dueAt)} ${clockText(c.dueAt)}).`).join('\n')}`
 }
 
 function sections(w, f) {

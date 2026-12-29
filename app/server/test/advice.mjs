@@ -115,3 +115,21 @@ test('lighting already set for quiet hours is not suggested again', () => {
   const again = advise(w).find((c) => c.id === card.id)
   assert.ok(!again || again.status !== 'proposed', again?.title)
 })
+
+test('a task says where: the area of a guard round, and the whole mall when there is no one place', () => {
+  const w = makeWorld()
+  const place = (prefix) => {
+    const card = advise(w).find((c) => c.id.startsWith(prefix))
+    return w.tickets.get(approve(w, card.id, 'mall-manager').ticketId).location
+  }
+  const hotspot = advise(w).find((c) => c.id.startsWith('hotspot:'))
+  assert.ok(hotspot.title.includes(place('hotspot:').label))
+  assert.deepEqual([place('recorder:').label, w.tickets.get('TKT-A0002').location.assetId], ['Whole mall', null])
+})
+
+test('recommendations and S!a list one card to a line', () => {
+  const w = makeWorld()
+  const lines = (text) => text.split('\n').length
+  assert.ok(lines(report(w, 'daily').sections.find((s) => s.title === 'Recommendations').text) > 3)
+  assert.ok(lines(ask(w, 'What should I focus on today?').text) > 3)
+})

@@ -50,7 +50,7 @@ const hotspot = {
         title: `Walk a guard round in ${name} from ${hh(s.hour)} to ${hh((s.hour + 1) % 24)}`,
         readings: [reading('Days with an alert in this hour', s.days.size, `of the last ${storedDays(w)}`), reading('Alerts', s.events.length), reading('Kinds', kinds)],
         effect: `Estimate: a guard in the area at that hour should prevent some of the ${s.events.length} alerts seen in this hour.`,
-        data: { zone: s.zone, hour: s.hour, perDay: s.events.length / storedDays(w), assetId: s.events.at(-1).cameraId },
+        data: { zone: s.zone, hour: s.hour, perDay: s.events.length / storedDays(w), assetId: s.events.at(-1).cameraId, place: name },
       })
     })
   },

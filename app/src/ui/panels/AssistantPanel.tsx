@@ -60,7 +60,7 @@ function Reply({ answer: x, onAsk }: { answer: Answer; onAsk: (q: string) => voi
   return (
     <article className="scroll-mt-3">
       <p className="font-semibold text-brand">{x.question}</p>
-      <p className="mt-1">{x.text}</p>
+      <p className="mt-1 whitespace-pre-line">{x.text}</p>
       {x.actions.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{x.actions.map((k) => <Button key={k.type + k.id} onClick={() => act(k)}>{k.label}</Button>)}</div>}
       {x.charts.map((c) => <div key={c.title} className="mt-3"><Chart label={c.title} unit={c.unit} series={c.series} band={c.band} />{c.band && <p className="text-fine text-ink-2">Shaded: {c.band.label}</p>}</div>)}
       {x.evidence.length > 0 && (

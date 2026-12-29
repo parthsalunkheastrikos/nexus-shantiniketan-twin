@@ -68,8 +68,9 @@ export function approve(w, id, role) {
 }
 
 function taskPlace(w, card) {
-  const asset = w.assetById.get(card.data?.assetId ?? 'MTR-MAIN') ?? w.assets[0]
-  return { level: asset.level, at: asset.at, h: asset.h, label: asset.label, zone: asset.zone ?? null, unitId: null, areaId: null, assetId: asset.id }
+  const own = w.assetById.get(card.data?.assetId)
+  const asset = own ?? w.assetById.get('MTR-MAIN') ?? w.assets[0]
+  return { level: asset.level, at: asset.at, h: asset.h, label: card.data?.place ?? own?.label ?? 'Whole mall', zone: asset.zone ?? null, unitId: null, areaId: null, assetId: own?.id ?? null }
 }
 
 export const adviceView = ({ data, ...c }) => ({ ...c, dueAt: iso(c.dueAt), ...(c.approvedAt && { approvedAt: iso(c.approvedAt) }), ...(c.doneAt && { doneAt: iso(c.doneAt) }) })

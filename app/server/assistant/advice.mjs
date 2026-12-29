@@ -8,7 +8,7 @@ import { focusAsset, fmt, plural, row, whole } from './reply.mjs'
 
 const open = (w) => advise(w).filter((c) => c.status === 'proposed')
 const by = (c) => `by ${dayText(c.dueAt)} ${clockText(c.dueAt)}`
-const list = (cards) => cards.map((c, i) => `${i + 1}. ${c.title} (${c.who.toLowerCase()}, ${by(c)}).`).join(' ')
+const list = (cards) => cards.map((c, i) => `${i + 1}. ${c.title} (${c.who.toLowerCase()}, ${by(c)}).`).join('\n')
 const evidence = (cards) => cards.map((c) => row(c.title, c.who, by(c)))
 const MORE = ' Approve them on the What to do page.'
 const unit = (u) => ({ type: 'focusUnit', id: u.id, label: `Show ${u.name}` })
@@ -17,7 +17,7 @@ export function focus(q, w) {
   const cards = open(w)
   if (!cards.length) return { text: 'The readings support no recommendation right now.', evidence: [row('Open recommendations', 0)] }
   const top = cards.slice(0, 4)
-  return { text: `${plural(cards.length, 'recommendation')}, security first. ${list(top)}${MORE}`, evidence: evidence(top) }
+  return { text: `${plural(cards.length, 'recommendation')}, security first.\n${list(top)}\n${MORE.trim()}`, evidence: evidence(top) }
 }
 
 export function weekend(q, w) {
@@ -29,7 +29,7 @@ export function weekend(q, w) {
   const top = peak(last)
   const before = top ? ` On the last stored weekend the most people inside was ${whole(top.v)}, on ${dayText(top.t)} at ${clockText(top.t)}.` : ''
   return {
-    text: `${cards.length ? `Before the weekend ends: ${list(cards)}` : 'Nothing is due before the weekend ends.'}${before}`,
+    text: `${cards.length ? `Before the weekend ends:\n${list(cards)}\n` : 'Nothing is due before the weekend ends.'}${before}`,
     evidence: [...(top ? [row('Most people inside last weekend', Math.round(top.v), `people, ${dayText(top.t)}`, 'mall', 'people')] : []), ...evidence(cards)],
   }
 }
@@ -80,11 +80,11 @@ export function losing(q, w) {
 export function footfall(q, w) {
   const cards = open(w).filter((c) => ['footfall', 'crowd', 'parking', 'washrooms'].includes(c.area)).sort((a, b) => (b.area === 'footfall') - (a.area === 'footfall')).slice(0, 4)
   if (!cards.length) return { text: 'The readings show no quiet day, queue or full level to act on.', evidence: [row('Open recommendations', 0)] }
-  return { text: `What the readings support: ${list(cards)} The effects are estimates.${MORE}`, evidence: evidence(cards) }
+  return { text: `What the readings support:\n${list(cards)}\nThe effects are estimates.${MORE}`, evidence: evidence(cards) }
 }
 
 export function energy(q, w) {
   const cards = open(w).filter((c) => ['lighting', 'power'].includes(c.area))
   if (!cards.length) return { text: 'The readings show no lighting or plant waste to act on right now.', evidence: [row('Open energy recommendations', 0)] }
-  return { text: `${cards.map((c, i) => `${i + 1}. ${c.title} (${c.who.toLowerCase()}, ${by(c)}). ${c.effect}`).join(' ')}${MORE}`, evidence: evidence(cards) }
+  return { text: `${cards.map((c, i) => `${i + 1}. ${c.title} (${c.who.toLowerCase()}, ${by(c)}). ${c.effect}`).join('\n')}\n${MORE.trim()}`, evidence: evidence(cards) }
 }
