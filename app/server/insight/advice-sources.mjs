@@ -4,7 +4,9 @@
 import { clockText, DAY, DAY_NAMES, dayStart, dayText, HOUR, hourOf, MIN, nextAt, weekday } from '../lib/time.mjs'
 import { CHANNELS, NVRS } from '../seed/cameras.mjs'
 import { average, peak } from '../sim/history.mjs'
+import { normalisePlate } from '../sim/parking.mjs'
 import { DG_TANK_L } from '../sim/power.mjs'
+import { overstays } from './stays.mjs'
 import { storeHealth } from './stores.mjs'
 
 const QUIET = { from: 10, to: 12 }
@@ -162,7 +164,8 @@ const lighting = {
       const capacity = zones.reduce((s, z) => s + w.people.state.zones.get(z.id).capacity, 0)
       const people = zones.reduce((s, z) => s + average(w.history.series(z.id, 'people').filter(inQuietHours)), 0)
       return { level, load: (people / capacity) * 100 }
-    }).filter((f) => f.load < limit && (w.energy.state.dim.get(f.level) ?? 1) > factor)
+    }).filter((f) => f.load < limit && (w.energy.state.dim.get(f.level) ?? 1) > factor
+      && !(w.energy.state.quiet?.levels.includes(f.level) && w.energy.state.quiet.factor <= factor))
     if (!quiet.length) return []
     const levels = quiet.map((f) => f.level)
     const kw = quietKw(w, levels, w.history.range().from, w.t)
@@ -176,7 +179,7 @@ const lighting = {
     })]
   },
   apply(w, c) {
-    w.energy.state.quiet = { levels: c.data.levels, ...QUIET, factor: c.data.factor }
+    w.energy.state.quiet = { levels: [...new Set([...(w.energy.state.quiet?.levels ?? []), ...c.data.levels])], ...QUIET, factor: c.data.factor }
   },
   check(w, c, doneAt) {
     const after = quietKw(w, c.data.levels, Math.max(doneAt, w.history.range().from), w.t)
@@ -342,6 +345,77 @@ const level = {
   },
 }
 
+/** Cars still inside after the mall has closed go to security. */
+const afterClose = {
+  make(w) {
+    const { afterClosing, list } = overstays(w)
+    if (!afterClosing || !list.length) return []
+    return [card('after-close', 'tonight', {
+      area: 'security', role: 'guard', dueAt: w.t + 30 * MIN, urgency: 'high', rule: 'parking-overstay-hours',
+      title: `Check the ${list.length} visitor vehicles still inside after closing`,
+      readings: list.slice(0, 4).map((v) => reading(`${v.plate}, ${v.zoneName}`, `in at ${clockText(v.enteredAt)}`)),
+      effect: 'Estimate: an abandoned or suspicious vehicle is found tonight. The entry picture is with each read.', data: { plates: list.map((v) => v.plate), assetId: list[0].zoneId },
+    })]
+  },
+  check(w, c, doneAt) {
+    const still = c.data.plates.filter((p) => w.parking.state.parked.has(normalisePlate(p))).length
+    if (w.t - doneAt < HOUR) return early('Checked an hour after the round.')
+    return verdict(still === 0, `${still} of those vehicles are still inside.`)
+  },
+}
+
+const exits = {
+  make(w) {
+    return [...w.parking.state.gates.keys()].map((id) => ({ id, top: peak(w.history.series(id, 'exitQueue')) })).filter((x) => x.top && x.top.v >= w.rules.value('parking-exit-queue'))
+      .sort((a, b) => b.top.v - a.top.v).slice(0, 1).map(({ id, top }) => {
+        const hour = Math.floor(hourOf(top.t - 1))
+        const gate = w.assetById.get(id).label
+        return card('exit-queue', id, {
+          area: 'parking', role: 'parking-supervisor', dueAt: nextAt(w.t, hour - 0.5), urgency: 'medium', rule: 'parking-exit-queue',
+          title: `Post a marshal and open an extra exit lane at the ${gate.toLowerCase()} from ${hh(hour)}`,
+          readings: [reading('Longest wait to get out', top.v, 'cars'), reading('When', `${dayText(top.t)}, ${clockText(top.t)}`)],
+          effect: `Estimate: a third lane would let out about half as many again.`, data: { gateId: id, before: top.v, assetId: id },
+        })
+      })
+  },
+  check(w, c, doneAt) {
+    if (w.t - doneAt < DAY) return early('Checked after a day.')
+    const after = peak(w.history.series(c.data.gateId, 'exitQueue', doneAt, w.t))
+    return verdict(after.v < c.data.before, `Longest exit queue since: ${whole(after.v)}, was ${whole(c.data.before)}.`)
+  },
+}
+
+/** Peak number past the limit on each stored weekday, 10:00 to 18:00. */
+function weekdayLongStays(w, from) {
+  const days = new Map()
+  for (const x of w.history.series('mall', 'overstays', from)) {
+    const d = weekday(x.t)
+    if (d === 0 || d === 6 || hourOf(x.t) < 10 || hourOf(x.t) > 18) continue
+    days.set(dayStart(x.t), Math.max(x.v, days.get(dayStart(x.t)) ?? 0))
+  }
+  return [...days.values()]
+}
+const longStay = {
+  make(w) {
+    const limit = w.rules.value('advice-longstay-cars')
+    const busy = weekdayLongStays(w).filter((v) => v >= limit)
+    if (busy.length < 3) return []
+    const hours = w.rules.value('parking-overstay-hours')
+    return [card('long-stay', 'weekdays', {
+      area: 'parking', role: 'parking-supervisor', dueAt: w.t + 7 * DAY, urgency: 'low', rule: 'advice-longstay-cars',
+      title: `Ask 360 Info Solutions about a higher rate after ${hours} hours on weekdays`,
+      readings: [reading(`Weekdays with ${limit} or more cars past ${hours} hours`, busy.length), reading('Most on one day', Math.max(...busy), 'cars')],
+      effect: 'Estimate: some long stayers move on and free bays for shoppers. The tariff stays with the operator.', data: { before: average(busy.map((v) => ({ v }))) },
+    })]
+  },
+  check(w, c, doneAt) {
+    const after = weekdayLongStays(w, doneAt)
+    if (after.length < 3) return early('Checked after three weekdays.')
+    const now = average(after.map((v) => ({ v })))
+    return verdict(now < c.data.before, `${whole(now)} cars past the limit on a weekday, was ${whole(c.data.before)}.`)
+  },
+}
+
 // ---- tenants and footfall ----
 
 const store = {
@@ -400,4 +474,4 @@ const offer = {
 }
 
 /** The key is the start of every card id. */
-export const SOURCES = { hotspot, camera, recorder, repeat, lighting, chiller, 'dg-fuel': fuel, 'dg-test': dgTest, restock, lanes, level, store, offer }
+export const SOURCES = { hotspot, camera, recorder, repeat, lighting, chiller, 'dg-fuel': fuel, 'dg-test': dgTest, restock, lanes, level, store, offer, 'after-close': afterClose, 'exit-queue': exits, 'long-stay': longStay }

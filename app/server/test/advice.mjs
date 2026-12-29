@@ -80,7 +80,7 @@ test('S!a answers the questions it used to refuse', () => {
 
 test('the parking answer counts visitor cars past the limit, not staff cars', () => {
   const w = makeWorld()
-  const long = [...w.parking.state.parked.values()].filter((v) => !v.whitelistId && w.t - v.enteredAt >= 4 * HOUR)
+  const long = [...w.parking.state.parked.values()].filter((v) => !v.whitelistId && !v.passId && w.t - v.enteredAt >= 4 * HOUR)
   assert.ok(long.length)
   assert.ok(ask(w, 'Has any car been parked for more than 4 hours?').text.startsWith(`${long.length} `))
 })
@@ -104,4 +104,14 @@ test('advice over HTTP: list and approve', async () => {
   assert.equal(made.body.advice.status, 'approved')
   assert.equal((await get('/api/tickets?kind=advice')).body.tickets.length, 1)
   assert.equal((await post(`/api/advice/${encodeURIComponent(card.id)}/approve`, { role: 'mall-manager' })).status, 409)
+})
+
+test('lighting already set for quiet hours is not suggested again', () => {
+  const w = makeWorld()
+  w.rules.set('advice-quiet-load', 60, 'facility-manager')
+  const card = advise(w).find((c) => c.area === 'lighting')
+  w.tickets.act(approve(w, card.id, 'mall-manager').ticketId, { action: 'complete', role: 'mall-manager' })
+  w.jump(w.t + 7 * DAY)
+  const again = advise(w).find((c) => c.id === card.id)
+  assert.ok(!again || again.status !== 'proposed', again?.title)
 })

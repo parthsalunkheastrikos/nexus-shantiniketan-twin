@@ -57,7 +57,8 @@ test('numbers match the state', () => {
   assert.ok(ask(w, 'How much energy did we use yesterday?').text.includes(`${whole(kwh)} kWh`))
   assert.ok(ask(w, 'Where is free parking now?').text.includes(`${1385 - w.parking.totals().cars} of 1,385`))
   const v = [...w.parking.state.parked.values()][5]
-  assert.ok(ask(w, `where is my car ${v.plate}`).text.includes(v.bay))
+  const car = ask(w, `where is my car ${v.plate}`).text
+  assert.ok(car.includes(w.parking.state.zones.get(v.zoneId).name) && !car.includes(v.bay), 'a gate read gives the zone, not the bay')
   assert.match(ask(w, 'Where is H&M?').text, /Upper Ground/)
 })
 

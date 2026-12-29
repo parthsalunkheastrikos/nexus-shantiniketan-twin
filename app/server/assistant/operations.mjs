@@ -1,4 +1,5 @@
 // Answers about footfall, parking, energy, washrooms, queues, cameras, incidents and stores.
+import { NO_BAY } from '../insight/stays.mjs'
 import { clockText, DAY, dayStart, dayText, iso } from '../lib/time.mjs'
 import { chillerExcessPct } from '../sim/energy.mjs'
 import { average, peak, total } from '../sim/history.mjs'
@@ -96,8 +97,8 @@ export function findCar(q, w) {
   if (!v) return cannot(`No vehicle with plate ${match[0]} is parked here now.`)
   const zone = w.parking.state.zones.get(v.zoneId)
   return {
-    text: `${v.plate} is in ${zone.name}, bay ${v.bay}. It came in at ${clockText(v.enteredAt)} on ${dayText(v.enteredAt)}.`,
-    evidence: [row('Zone', zone.name, undefined, zone.id), row('Bay', v.bay), row('Entered', iso(v.enteredAt))],
+    text: `${v.plate} is in ${zone.name}, on ${level(w, zone.level)}. It came in at ${clockText(v.enteredAt)} on ${dayText(v.enteredAt)}. ${NO_BAY}`,
+    evidence: [row('Zone', zone.name, undefined, zone.id), row('Level', level(w, zone.level)), row('Entered', iso(v.enteredAt))],
     actions: [focusAsset(w.assetById.get(zone.id))],
   }
 }

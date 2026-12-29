@@ -1,5 +1,5 @@
 import type {
-  AnprRead, Answer, ApiError, AttributeSearch, CameraEvents, Clip, Clock, Energy, Entrance, FootageRequest, FoundVehicle, Heatmap, History, Incident, NvrCapacity, Parking, PatrolRoute, Round, Rule, StaffSummary, StaffTask, StaffTasks, TenantInsights, Validation, IncidentAction, LevelId,
+  AnprRead, Answer, ApiError, AttributeSearch, CameraEvents, Clip, Clock, Energy, Entrance, FootageRequest, FoundVehicle, Heatmap, History, Incident, NvrCapacity, Parking, ParkingStays, PatrolRoute, Round, Rule, StaffSummary, StaffTask, StaffTasks, TenantInsights, Validation, IncidentAction, LevelId,
   Advice, Analytics, Building, Impact, Kpi, MaintenanceCategory, Report, Scenario, Shop, ShopAdvice, StaffRole, Tenant, Ticket, Vehicle, Zone, Look,
 } from './types'
 import { apiUrl } from './urls'
@@ -64,6 +64,7 @@ export const api = {
   assistant: () => call<{ name: string; note: string; suggestions: string[] }>('/assistant'),
   parking: () => call<Parking>('/parking'),
   anpr: (o: { limit?: number; dir?: 'in' | 'out' }) => call<{ reads: AnprRead[] }>(`/parking/anpr${query(o)}`),
+  stays: () => call<ParkingStays>('/parking/stays'),
   nvrs: () => call<NvrCapacity>('/cameras/nvrs'),
   lookOptions: () => call<{ example: Partial<Record<Look, string>> } & Record<string, unknown>>('/cameras/search/options'),
   findLook: (o: Partial<Record<Look, string>>) => call<AttributeSearch>(`/cameras/search${query(o)}`),

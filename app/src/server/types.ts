@@ -66,7 +66,7 @@ export interface FootageRequest {
 }
 export interface Vehicle { id: string; plate: string; label: string; kind: 'car' | 'twoWheeler'; benefit: 'free' | 'validated'; addedAt: string; parkedNow: boolean }
 export interface Tenant { unit: Unit; footageRequests: FootageRequest[]; vehicles: Vehicle[]; tickets: Ticket[] }
-export interface FoundVehicle { plate: string; kind: 'car' | 'twoWheeler'; zoneId: string; zoneName: string; bay: string; level: LevelId; at: P; h: number; basement: 'B1' | 'B2' | null; enteredAt: string; whitelisted: boolean; validated?: boolean }
+export interface FoundVehicle { plate: string; kind: 'car' | 'twoWheeler'; zoneId: string; zoneName: string; level: LevelId; levelName: string; at: P; h: number; basement: 'B1' | 'B2' | null; enteredAt: string; minutesParked: number; whitelisted: boolean; validated?: boolean; note: string }
 export type EventType = 'crowding' | 'loitering' | 'unattended-object' | 'intrusion' | 'slip-fall' | 'door-held' | 'camera-offline' | 'camera-tampered' | 'camera-restored' | 'queue-spill'
 export interface CameraEvent { id: string; type: EventType; at: string; cameraId: string; nvr: string; level: LevelId; zone: string; confidence: number; note: string; incidentId?: string }
 export interface CameraEvents { total: number; searched: { cameras: number; nvrs: number }; from: string; to: string; events: CameraEvent[] }
@@ -101,10 +101,10 @@ export interface Rule { id: string; name: string; category: string; module: Modu
 export interface Parking {
   totals: { cars: number; twoWheelers: number; carsFree: number; twFree: number; entriesToday: number; exitsToday: number; turnedAwayToday: number }
   zones: { id: string; name: string; level: LevelId; cars: number; twoWheelers: number; carsUsed: number; carsFree: number; twUsed: number; twFree: number; usedPct: number; full: boolean }[]
-  gates: { id: string; label: string; lanes: number; status: string; perMin: number; queue: number; passPerMin: number; onRoad: number }[]
+  gates: { id: string; label: string; lanes: number; status: string; perMin: number; queue: number; passPerMin: number; onRoad: number; exitQueue: number; exitPerMin: number }[]
   redirect: boolean; signs: { id: string; message: string; level: string }[]; barriers: { id: string; label: string; entry: string; status: string; since: string | null }[]
 }
-export interface AnprRead { at: string; dir: 'in' | 'out'; plate: string; kind: 'car' | 'twoWheeler'; gateId: string; zoneId: string; whitelisted: boolean; validated?: boolean }
+export interface AnprRead { at: string; dir: 'in' | 'out'; plate: string; kind: 'car' | 'twoWheeler'; gateId: string; zoneId: string; whitelisted: boolean; validated?: boolean; pass?: boolean; tag: 'read' | 'none' | 'mismatch' }
 export interface StaffTask {
   id: string; type: 'incident-step' | 'ticket' | 'round'; role: StaffRole; title: string; about: string; priority: 'P1' | 'P2' | 'P3'; status: 'open' | 'in-progress'; since: string; dueAt: string; overdue: boolean; location: Place
   incidentId?: string; stepId?: string; ticketId?: string; roundId?: string; checkpointId?: string; assignee?: string
@@ -150,4 +150,11 @@ export interface Shop {
   compare: { youPct: number; mallPct: number; category: null | { stores: number; changePct: number } }
   week: { date: string; weekday: string; visitors: number; busiestHour: number; atBusiest: number }[]
   requests: { total: number; onTime: number; late: number; open: number }; validation: { total: number; today: number; week: number }
+}
+export interface ParkingStays {
+  overstays: { limitHours: number; afterClosing: boolean; count: number; list: { plate: string; kind: Vehicle['kind']; zoneId: string; zoneName: string; enteredAt: string; minutes: number; tag: AnprRead['tag'] }[] }
+  exitNotRead: { plate: string; zoneName: string; enteredAt: string; leftAt: string }[]
+  passes: { noticeDays: number; passes: { id: string; plate: string; until: string; daysLeft: number; status: 'active' | 'expiring' | 'expired'; parkedNow: boolean }[] }
+  report: { entries: number; left: number; averageStayMin: number | null; stays: { label: string; visits: number }[] }
+  sources: { fromOperator: string[]; added: string[] }
 }

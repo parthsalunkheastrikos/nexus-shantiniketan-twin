@@ -10,7 +10,7 @@ export const SUM_CHANNELS = new Set(['entries', 'kwh', 'uses', 'carsIn'])
 export const UNITS = {
   people: 'people', entries: 'people', dwellMin: 'min', tempC: '°C', co2: 'ppm', damperPct: '%', commandPct: '%', kw: 'kW', kwh: 'kWh',
   cop: 'kW/kW', loadPct: '%', carsUsed: 'cars', twUsed: 'two-wheelers', queue: 'in queue', waitSec: 's', lanesOpen: 'lanes',
-  uses: 'visits', odour: 'index 0-100', outdoorC: '°C', excessPct: '%', carsIn: 'cars', levelPct: '%', flowKlh: 'kL/h',
+  uses: 'visits', odour: 'index 0-100', outdoorC: '°C', excessPct: '%', carsIn: 'cars', exitQueue: 'in queue', overstays: 'cars', levelPct: '%', flowKlh: 'kL/h',
 }
 
 /** @typedef {{ t: number, avg: number, max: number, sum: number }} Hour `t` is the end of the hour */

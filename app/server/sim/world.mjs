@@ -140,6 +140,7 @@ function build({ mall, site, assets, seed, streams, past, from, recordFrom, unti
   w.advice = createAdviceBook()
   const desk = createTenantDesk(w, streams)
   seedWhitelist(w)
+  seedPasses(w)
 
   let recording = false
   function step(dt) {
@@ -277,4 +278,17 @@ function seedWhitelist(w) {
       commutes: true, arriveHour: 9 + (i * 5) / 60,
     })
   })
+}
+
+/** Twenty monthly passes, some expired or about to. Holders are numbers, never names; the operator renews them. */
+function seedPasses(w) {
+  for (let i = 0; i < 20; i++) {
+    const plate = `KA 00 MP ${2001 + i}`
+    // Days left from the start of the demo: a few gone, a few within the notice time, the rest later.
+    const left = [-9, -3, -1, 2, 4, 6, 7, 12, 16, 19][i] ?? 21 + (i - 10) * 3
+    w.parking.state.passes.set(normalisePlate(plate), {
+      id: `MP-${String(i + 1).padStart(3, '0')}`, plate, kind: 'car', until: START + left * DAY,
+      commutes: true, arriveHour: 9.5 + (i % 8) / 6,
+    })
+  }
 }

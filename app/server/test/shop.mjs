@@ -87,3 +87,16 @@ test('over HTTP: one shop, approve, done, vacant units refused', async () => {
   assert.equal((await get('/api/tenant/TF-KT3/advice')).status, 409)
   assert.equal((await get('/api/tenant/UG-012/advice?unit=UG-027')).status, 400)
 })
+
+test('a week after the facility team is done, the comfort warning can come back', () => {
+  const w = makeWorld()
+  const unit = w.unitById.get('UG-012')
+  const ahu = () => w.climate.zones.get(shopAdvice(w, unit).zoneId).ahus[0]
+  ahu().stuckAt = 0.05
+  w.jump(w.t + 15 * MIN)
+  const { ticketId } = approveShop(w, unit, 'comfort')
+  w.tickets.act(ticketId, { action: 'complete', role: w.tickets.get(ticketId).role })
+  w.jump(w.t + 7 * DAY)
+  w.jump(Date.parse('2026-12-27T15:00:00+05:30'))
+  assert.equal(shopAdvice(w, unit).cards.find((c) => c.id === 'comfort').status, 'proposed')
+})

@@ -7,7 +7,7 @@ import { Loading } from './ui/Loading'
 
 const TwinApp = lazy(() => import('./TwinApp'))
 const PAGES: Record<string, ReturnType<typeof lazy>> = {
-  '/tenant': lazy(() => import('./pages/TenantPage')), '/staff': lazy(() => import('./pages/StaffPage')), '/advice': lazy(() => import('./pages/AdvicePage')), '/feedback': lazy(() => import('./pages/VisitorPage')),
+  '/tenant': lazy(() => import('./pages/TenantPage')), '/staff': lazy(() => import('./pages/StaffPage')), '/advice': lazy(() => import('./pages/AdvicePage')), '/findcar': lazy(() => import('./pages/FindCarPage')), '/feedback': lazy(() => import('./pages/VisitorPage')),
 }
 const Page = PAGES[location.pathname.replace(/\/$/, '')] ?? TwinApp
 const small = Page !== TwinApp

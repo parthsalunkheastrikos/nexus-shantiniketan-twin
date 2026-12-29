@@ -28,7 +28,7 @@ function Dialog() {
     return () => { live = false; clearTimeout(t) }
   }, [text])
   const pick = (id: string) => { close(); select(id) }
-  const pickCar = (v: FoundVehicle) => { close(); setMode('parking'); select(v.zoneId); useTwin.setState({ focus: { ids: [v.zoneId], label: `${v.plate} is in ${v.zoneName}, bay ${v.bay}` } }) }
+  const pickCar = (v: FoundVehicle) => { close(); setMode('parking'); select(v.zoneId); useTwin.setState({ focus: { ids: [v.zoneId], label: `${v.plate} is in ${v.zoneName}, ${v.levelName}` } }) }
   const submit = () => { if (car.found) pickCar(car.found); else if (hits[at]) pick(hits[at].id) }
   return (
     <dialog ref={ref} onClose={close} onClick={(e) => { if (e.target === ref.current) close() }} aria-label="Search the mall"
@@ -42,7 +42,7 @@ function Dialog() {
         </label>
       </form>
       {plate && <div className="border-b border-rule p-2">
-        {car.found ? <button onClick={() => pickCar(car.found!)} className="w-full rounded-sm bg-brand-wash px-3 py-2 text-left"><b className="num font-semibold">{car.found.plate}</b><span className="ml-2">{car.found.zoneName}, bay {car.found.bay}, in since {clockText(car.found.enteredAt)}</span></button>
+        {car.found ? <button onClick={() => pickCar(car.found!)} className="w-full rounded-sm bg-brand-wash px-3 py-2 text-left"><b className="num font-semibold">{car.found.plate}</b><span className="ml-2">{car.found.zoneName}, {car.found.levelName}, in since {clockText(car.found.enteredAt)}</span></button>
           : <p className="px-3 py-2 text-ink-2">{car.note ?? 'Asking the parking system'}</p>}
       </div>}
       <ul id="search-hits" role="listbox" className="p-2">

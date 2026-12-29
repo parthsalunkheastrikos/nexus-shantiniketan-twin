@@ -6,7 +6,7 @@ import { CHANNELS } from '../seed/cameras.mjs'
 import { hvacOn, outdoorTemp } from './climate.mjs'
 import { chillerExcessPct } from './energy.mjs'
 import { dgReading } from './power.mjs'
-import { carsOnRoad } from './parking.mjs'
+import { carsOnRoad, overstayed } from './parking.mjs'
 import { gateLanes, gateWaitSec, queueIn10 } from './people.mjs'
 import { serviceReadings, serviceRows } from './services.mjs'
 import { washroomStatus } from './washrooms.mjs'
@@ -42,7 +42,7 @@ export function liveReadings(w) {
   }
   for (const [id, g] of parking.state.gates) {
     const working = g.barrier.status === 'working'
-    out[id] = { status: working ? 'open' : 'slow', perMin: round(g.perMin, 1), queue: Math.round(g.queue), passPerMin: round(g.passPerMin, 1), onRoad: carsOnRoad(g) }
+    out[id] = { status: working ? 'open' : 'slow', perMin: round(g.perMin, 1), queue: Math.round(g.queue), passPerMin: round(g.passPerMin, 1), onRoad: carsOnRoad(g), exitQueue: g.exit.waiting.length, exitPerMin: round(g.exit.perMin, 1) }
     out[g.barrier.id] = { status: g.barrier.status, liftedByHand: !working }
   }
   for (const c of energy.state.chillers) {
@@ -90,6 +90,7 @@ export function historyRows(w) {
   const rows = [['mall', {
     people: people.state.inside, entries: take(people.state, 'entries'), kw: energy.state.totalKw,
     kwh: [...energy.state.systems.values()].reduce((s, m) => s + m.kwh, 0), outdoorC: outdoorTemp(w.t), carsUsed: cars, twUsed: twoWheelers, carsIn: take(parking.state, 'carsIn'),
+    overstays: overstayed(parking.state, w.t, w.rules.value('parking-overstay-hours')).length,
   }]]
   for (const [id, z] of climate.zones) {
     const s = people.state.zones.get(id)
@@ -98,7 +99,7 @@ export function historyRows(w) {
   }
   for (const [id, g] of people.state.gates) rows.push([id, { entries: take(g, 'entries'), queue: g.queue, waitSec: gateWaitSec(g), lanesOpen: gateLanes(g) }])
   for (const [id, z] of parking.state.zones) rows.push([id, { carsUsed: parking.used(z, 'car'), twUsed: parking.used(z, 'twoWheeler') }])
-  for (const [id, g] of parking.state.gates) rows.push([id, { queue: g.queue, carsIn: take(g, 'passed') }])
+  for (const [id, g] of parking.state.gates) rows.push([id, { queue: g.queue, exitQueue: g.exit.waiting.length, carsIn: take(g, 'passed') }])
   for (const c of energy.state.chillers) rows.push([c.id, { kw: c.kw, loadPct: c.loadPct, cop: c.cop, excessPct: chillerExcessPct(c) }])
   for (const [prefix, meters] of [['MTR-SYS-', energy.state.systems], ['MTR-LVL-', energy.state.levels]]) {
     for (const [key, m] of meters) rows.push([prefix + key, { kw: m.kw, kwh: take(m, 'kwh') }])

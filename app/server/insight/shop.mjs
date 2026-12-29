@@ -155,9 +155,12 @@ function check(w, unit, card, doneAt) {
   return { worked: came > usual, text: `${Math.round(came)} came in, ${Math.round(usual)} on a usual day.` }
 }
 
+/** A shop's own task is done when it says so; a request is done when the facility team closes it. */
+const doneAtOf = (w, record) => (record.ticketId ? w.tickets.get(record.ticketId).closedAt : record.doneAt)
+
 function approved(w, unit, record) {
-  const done = record.doneAt !== null || (record.ticketId && w.tickets.get(record.ticketId).status === 'closed')
-  const doneAt = record.doneAt ?? (done ? w.tickets.get(record.ticketId).closedAt : null)
+  const doneAt = doneAtOf(w, record)
+  const done = doneAt !== null
   return { ...record.card, status: done ? 'done' : 'approved', ...(record.ticketId && { ticketId: record.ticketId }), ...(done && { outcome: check(w, unit, record.card, doneAt) }) }
 }
 
@@ -171,7 +174,8 @@ export function shopAdvice(w, unit) {
   for (const [key, record] of w.advice.shops) {
     if (!key.startsWith(`${unit.id}:`)) continue
     // A finished card makes room for a new one a week later.
-    if (record.doneAt === null || w.t - record.doneAt < WEEK || !cards.has(record.card.id)) cards.set(record.card.id, approved(w, unit, record))
+    const doneAt = doneAtOf(w, record)
+    if (doneAt === null || w.t - doneAt < WEEK || !cards.has(record.card.id)) cards.set(record.card.id, approved(w, unit, record))
   }
   const zone = w.site.zoneAt(w.site.levelNear(unit.level, w.site.retail), centre(unit.polygon))
   return {

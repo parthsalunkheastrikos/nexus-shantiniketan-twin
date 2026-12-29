@@ -1475,9 +1475,9 @@ interface Parking { totals: { cars: 1385; twoWheelers: 1000; carsFree: number; t
 
 ### GET /api/parking/find?plate=
 
-`{ vehicle: { plate: string; kind: 'car'|'twoWheeler'; zoneId: string; zoneName: string; bay: string; level: LevelId; at: P; h: number; basement: 'B1'|'B2'|null; enteredAt: string; whitelisted: boolean } }`
+`{ vehicle: { plate: string; kind: 'car'|'twoWheeler'; zoneId: string; zoneName: string; levelName: string; minutesParked: number; note: string; level: LevelId; at: P; h: number; basement: 'B1'|'B2'|null; enteredAt: string; whitelisted: boolean } }`
 
-`at` is the zone's centre, not the exact bay. 404 when the vehicle is not parked. For a demo use `KA 00 NX 1001` to `KA 00 NX 1012` (staff cars, in from about 09:00 to 22:15) or any plate from `/api/parking/anpr`.
+No bay is returned: a gate read cannot know it (`note` says so). `at` is the zone's centre. 404 when the vehicle is not parked. For a demo use `KA 00 NX 1001` to `KA 00 NX 1012` (staff cars, in from about 09:00 to 22:15) or any plate from `/api/parking/anpr`.
 
 `GET /api/parking/find?plate=KA%2000%20NX%201001`, 200:
 
@@ -1488,7 +1488,6 @@ interface Parking { totals: { cars: 1385; twoWheelers: 1000; carsFree: number; t
   "kind": "car",
   "zoneId": "PK-M2",
   "zoneName": "Car park deck 2",
-  "bay": "M2-C020",
   "level": "FF",
   "at": [-64.52, 23.75],
   "h": 4.5,
@@ -3393,3 +3392,19 @@ interface Shop { unitId: string; zoneId: string
 
 `{ shop: Shop }`. `POST /api/tenant/:unitId/advice/:card/approve` puts the card on the shop's list (the `comfort` card raises an HVAC ticket
 instead); `POST .../done` marks the shop's own task done. Both return `{ advice }`.
+
+### GET /api/parking/stays
+
+Time parked, overstays, monthly passes and today's traffic. From 23:30 to 05:00 the overstay list holds every visitor vehicle still inside.
+Registered and valid pass vehicles are left out; vehicles whose exit was not read are listed apart.
+
+```ts
+interface ParkingStays {
+  overstays: { limitHours: number; afterClosing: boolean; count: number; list: { plate: string; kind: 'car'|'twoWheeler'; zoneId: string; zoneName: string; enteredAt: string; minutes: number; tag: 'read'|'none'|'mismatch' }[] /* 20 longest */ }
+  exitNotRead: { plate: string; zoneName: string; enteredAt: string; leftAt: string }[]
+  passes: { noticeDays: number; passes: { id: string; plate: string; until: string; daysLeft: number; status: 'active'|'expiring'|'expired'; parkedNow: boolean }[] }
+  report: { entries: number; left: number; averageStayMin: number|null; stays: { label: string; visits: number }[] }
+  sources: { fromOperator: string[]; added: string[] }; simulated: true }
+```
+
+ANPR reads now carry `tag` (FASTag read, none, or tag not matching the plate) and `pass`; gates carry `exitQueue` and `exitPerMin`.

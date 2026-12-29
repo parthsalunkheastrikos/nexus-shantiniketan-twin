@@ -2,6 +2,7 @@
 import { ask, ENGINE, suggestions } from '../assistant/index.mjs'
 import { report } from '../assistant/reports.mjs'
 import { heatmap } from '../insight/crowd.mjs'
+import { NO_BAY, overstays, passList, SOURCES, stayReport } from '../insight/stays.mjs'
 import { badRequest, notFound } from '../lib/errors.mjs'
 import { DAY, dayStart, iso } from '../lib/time.mjs'
 import { NVRS } from '../seed/cameras.mjs'
@@ -57,7 +58,20 @@ function parkingRoutes(api, ctx) {
     if (!v) throw notFound(`${wanted} is not parked here now`)
     const zone = ctx.w.assetById.get(v.zoneId)
     res.json({
-      vehicle: { plate: v.plate, kind: v.kind, zoneId: v.zoneId, zoneName: zone.label, bay: v.bay, level: zone.level, at: zone.at, h: zone.h, basement: zone.meta.basement ?? null, enteredAt: iso(v.enteredAt), whitelisted: !!v.whitelistId, validated: !!v.validationId },
+      vehicle: {
+        plate: v.plate, kind: v.kind, zoneId: v.zoneId, zoneName: zone.label, level: zone.level, levelName: ctx.w.mall.levels.find((l) => l.id === zone.level).name, at: zone.at, h: zone.h,
+        basement: zone.meta.basement ?? null, enteredAt: iso(v.enteredAt), minutesParked: Math.round((ctx.w.t - v.enteredAt) / 60e3), whitelisted: !!v.whitelistId, validated: !!v.validationId, note: NO_BAY,
+      },
+    })
+  })
+  api.get('/parking/stays', (req, res) => {
+    query(req, [])
+    const { w } = ctx
+    const { list, ...rest } = overstays(w)
+    res.json({
+      overstays: { ...rest, count: list.length, list: list.slice(0, 20).map((v) => ({ ...v, enteredAt: iso(v.enteredAt) })) },
+      exitNotRead: w.parking.state.exitNotRead.slice(-8).reverse().map((v) => ({ plate: v.plate, zoneName: w.parking.state.zones.get(v.zoneId).name, enteredAt: iso(v.enteredAt), leftAt: iso(v.leftAt) })),
+      passes: passList(w), report: stayReport(w), sources: SOURCES, simulated: true,
     })
   })
   api.get('/parking/anpr', (req, res) => {

@@ -14,16 +14,24 @@ const LANE_PER_MIN = { car: 5.5, twoWheeler: 12 }
 const GIVE_UP = 80 // cars waiting at one gate; drivers who see a longer queue drive on
 const LOG_SIZE = 600
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
+// ASSUMED: how cars are read and how long an exit lane takes with each.
+const FASTAG_SHARE = 0.85
+const TAG_MISMATCH = 0.004 // the tag belongs to another plate
+const EXIT_MISSED = 0.003 // the barrier opens but the plate is not read
+const LEFT_OVERNIGHT = 0.001 // visitors who do not fetch their vehicle the same day
+const EXIT_PER_MIN = { fastag: 3.5, cash: 1, twoWheeler: 8 }
 
-/** @typedef {{ plate: string, kind: 'car'|'twoWheeler', zoneId: string, bay: string, gateId: string, enteredAt: number, exitAt: number, whitelistId?: string, validationId?: string }} Vehicle */
+/** @typedef {{ plate: string, kind: 'car'|'twoWheeler', zoneId: string, bay: string, gateId: string, enteredAt: number, exitAt: number, tag: 'read'|'none'|'mismatch', leaving?: boolean, whitelistId?: string, passId?: string, validationId?: string }} Vehicle */
 
 export const normalisePlate = (text) => text.toUpperCase().replace(/[^A-Z0-9]/g, '')
 
 /** Visitor vehicles inside for `hours` or more, longest first. Registered and pass vehicles are left out. */
-export const overstayed = (state, t, hours) => [...state.parked.values()].filter((v) => !v.whitelistId && t - v.enteredAt >= hours * HOUR).sort((a, b) => a.enteredAt - b.enteredAt)
+export const overstayed = (state, t, hours) => [...state.parked.values()].filter((v) => !v.whitelistId && !(state.passes.get(normalisePlate(v.plate))?.until > t) && t - v.enteredAt >= hours * HOUR).sort((a, b) => a.enteredAt - b.enteredAt)
 
 export function createParking(assets, seed, rules) {
   const rng = stream(seed, 'parking')
+  // Reads and pass cars have their own stream, so that they leave the traffic itself as it was.
+  const reader = stream(seed, 'fastag')
   const zones = new Map(assets.filter((a) => a.type === 'parkingZone').map((a) => {
     const bays = (n, prefix) => Array.from({ length: n }, (_, i) => `${a.id.slice(3)}-${prefix}${String(n - i).padStart(3, '0')}`)
     return [a.id, {
@@ -34,69 +42,111 @@ export function createParking(assets, seed, rules) {
   const gates = new Map(assets.filter((a) => a.type === 'gate' && a.meta.kind === 'vehicle').map((a) => [a.id, {
     id: a.id, lanes: a.meta.lanes, perMin: 0, waiting: 0, queue: 0, credit: 0, passed: 0, /** vehicles let in per minute, from ANPR */ passPerMin: 0,
     /** The boom barrier. While it is in fault an attendant lifts it by hand, one car at a time. */
+    /** Cars waiting to get out, first come first out. */ exit: { waiting: [], perMin: 0, credit: 0 },
     barrier: { id: assets.find((b) => b.type === 'barrier' && b.meta.gate === a.id).id, status: 'working', since: null },
   }]))
   /** @type {Map<string, Vehicle>} keyed by normalised plate */
   const parked = new Map()
   const log = []
   const state = {
-    zones, gates, parked, log, redirect: false, turnedAway: 0, exitsToday: 0, entriesToday: 0, day: 0, whitelist: new Map(), whitelistSerial: 0,
+    zones, gates, parked, log, redirect: false, exitNotRead: [], /** completed visits of today, minutes */ stays: [], passes: new Map(), turnedAway: 0, exitsToday: 0, entriesToday: 0, day: 0, whitelist: new Map(), whitelistSerial: 0,
     /** set by scenarios: cars a minute that want to enter at the story gate (0 = follow the footfall) */ wave: 0,
     /** the entry sign names one level on a fixed schedule */ guide: false, guideOffDay: 0, carsIn: 0,
   }
 
-  function newPlate() {
-    const letter = () => LETTERS[rng.int(LETTERS.length)]
-    const plate = `KA 00 ${letter()}${letter()} ${String(1000 + rng.int(9000))}`
-    return parked.has(normalisePlate(plate)) ? newPlate() : plate
+  function newPlate(random = rng) {
+    const letter = () => LETTERS[random.int(LETTERS.length)]
+    const plate = `KA 00 ${letter()}${letter()} ${String(1000 + random.int(9000))}`
+    return parked.has(normalisePlate(plate)) ? newPlate(random) : plate
   }
 
   const used = (z, kind) => (kind === 'car' ? z.cars : z.twoWheelers) - z.free[kind].length
   const record = (t, dir, v) => {
-    log.push({ at: t, dir, plate: v.plate, kind: v.kind, gateId: v.gateId, zoneId: v.zoneId, whitelisted: !!v.whitelistId, validated: !!v.validationId })
+    log.push({ at: t, dir, plate: v.plate, kind: v.kind, gateId: v.gateId, zoneId: v.zoneId, whitelisted: !!v.whitelistId, pass: !!v.passId, validated: !!v.validationId, tag: v.tag })
     if (log.length > LOG_SIZE) log.shift()
   }
 
   /** Drivers prefer zones with more free bays, unless the sign names a level that still counts as free. */
-  function chooseZone(gateId, kind) {
+  function chooseZone(gateId, kind, random) {
     const named = state.guide && kind === 'car' && gateId === PARKING_STORY.gateId ? zones.get(PARKING_STORY.full.zoneId) : null
     if (named && used(named, 'car') < Math.floor((named.cars * rules.value('parking-level-full')) / 100)) return named
     const open = [...zones.values()].filter((z) => z.free[kind].length)
     const own = open.filter((z) => z !== named && (z.gateId === gateId || kind === 'twoWheeler'))
     const list = own.length ? own : open
-    let r = rng.next() * list.reduce((s, z) => s + z.free[kind].length, 0)
+    let r = random.next() * list.reduce((s, z) => s + z.free[kind].length, 0)
     return list.find((z) => (r -= z.free[kind].length) < 0) ?? list.at(-1)
   }
 
-  function park(t, gateId, kind, plate = newPlate(), exitAt = null, whitelistId) {
-    const z = chooseZone(gateId, kind)
+  /** What the lane reads of a car: its FASTag as well as its plate. Two-wheelers have no tag. */
+  function readTag(kind) {
+    if (kind !== 'car' || reader.next() >= FASTAG_SHARE) return 'none'
+    return reader.next() < TAG_MISMATCH / FASTAG_SHARE ? 'mismatch' : 'read'
+  }
+
+  function park(t, gateId, kind, plate, exitAt = null, holder = {}, random = rng) {
+    plate ??= newPlate(random)
+    const z = chooseZone(gateId, kind, random)
     if (!z) return void state.turnedAway++
-    const stay = 118 * Math.exp(0.45 * rng.gauss()) * MIN
-    const lastCall = dayStart(t) + (22 + rng.next() * 1.4) * HOUR
-    const v = { plate, kind, zoneId: z.id, bay: z.free[kind].pop(), gateId, enteredAt: t, exitAt: exitAt ?? Math.max(t + 10 * MIN, Math.min(t + stay, lastCall)), ...(whitelistId && { whitelistId }) }
+    const stay = 118 * Math.exp(0.45 * random.gauss()) * MIN
+    const lastCall = dayStart(t) + (22 + random.next() * 1.4) * HOUR
+    const v = { plate, kind, zoneId: z.id, bay: z.free[kind].pop(), gateId, enteredAt: t, exitAt: exitAt ?? Math.max(t + 10 * MIN, Math.min(t + stay, lastCall)), tag: readTag(kind), ...holder }
+    if (exitAt === null && reader.next() < LEFT_OVERNIGHT) v.exitAt = dayStart(t) + (34 + 6 * reader.next()) * HOUR
     parked.set(normalisePlate(plate), v)
     state.entriesToday++
     if (kind === 'car') state.carsIn++
     record(t, 'in', v)
   }
 
+  /** The vehicle is out: free its bay. Now and then the exit camera misses the plate, and the visit stays open. */
+  function depart(t, v) {
+    const key = normalisePlate(v.plate)
+    if (parked.get(key) !== v) return
+    parked.delete(key)
+    zones.get(v.zoneId).free[v.kind].push(v.bay)
+    state.exitsToday++
+    if (reader.next() < EXIT_MISSED) {
+      state.exitNotRead.push({ plate: v.plate, kind: v.kind, zoneId: v.zoneId, gateId: v.gateId, enteredAt: v.enteredAt, leftAt: t })
+      if (state.exitNotRead.length > 30) state.exitNotRead.shift()
+      return
+    }
+    state.stays.push((t - v.enteredAt) / MIN)
+    record(t, 'out', v)
+  }
+
+  /** Those who are due join the exit queue of their gate. */
   function leave(t) {
-    for (const [key, v] of parked) {
-      if (v.exitAt > t) continue
-      parked.delete(key)
-      zones.get(v.zoneId).free[v.kind].push(v.bay)
-      state.exitsToday++
-      record(t, 'out', v)
+    for (const v of parked.values()) {
+      if (v.leaving || v.exitAt > t) continue
+      v.leaving = true
+      gates.get(v.gateId).exit.waiting.push(v)
     }
   }
 
-  /** Whitelisted staff cars arrive before opening and leave after closing. */
-  function staffCars(t) {
+  /** A lane lets one vehicle out at a time; cash takes longer than a tag. */
+  function runExit(g, t, dt) {
+    const e = g.exit
+    e.credit += (g.lanes * dt) / 60
+    let out = 0
+    while (e.waiting.length) {
+      const v = e.waiting[0]
+      const cost = 1 / (v.kind === 'twoWheeler' ? EXIT_PER_MIN.twoWheeler : v.tag === 'read' ? EXIT_PER_MIN.fastag : EXIT_PER_MIN.cash)
+      if (e.credit < cost) break
+      e.credit -= cost
+      e.waiting.shift()
+      depart(t, v)
+      out++
+    }
+    if (!e.waiting.length) e.credit = 0
+    e.perMin = lag(e.perMin, (out / dt) * 60, dt, 60)
+  }
+
+  /** Whitelisted staff and monthly pass cars arrive in the morning and leave in the evening. */
+  function holders(t, list, leaveHour, holder, random) {
     const h = hourOf(t)
-    for (const w of state.whitelist.values()) {
-      if (w.commutes && h >= w.arriveHour && h < 12 && w.lastDay !== dayStart(t)) {
+    for (const w of list.values()) {
+      if (w.commutes && h >= w.arriveHour && h < 12 && w.lastDay !== dayStart(t) && !(w.until <= t)) {
         w.lastDay = dayStart(t)
-        park(t, 'GATE-P-DECK', 'car', w.plate, dayStart(t) + (22.2 + w.arriveHour - 9) * HOUR, w.id)
+        park(t, 'GATE-P-DECK', 'car', w.plate, dayStart(t) + (leaveHour + w.arriveHour - 9) * HOUR, holder(w), random)
       }
     }
   }
@@ -133,10 +183,13 @@ export function createParking(assets, seed, rules) {
         state.entriesToday = 0
         state.exitsToday = 0
         state.turnedAway = 0
+        state.stays = []
       }
       state.guide = weekday(t) === PARKING_STORY.signWeekday && hourOf(t) >= PARKING_STORY.signFromHour && state.guideOffDay !== dayStart(t)
       leave(t)
-      staffCars(t)
+      for (const g of gates.values()) runExit(g, t, dt)
+      holders(t, state.whitelist, 22.2, (w) => ({ whitelistId: w.id }), rng)
+      holders(t, state.passes, 18.5, (w) => ({ passId: w.id }), reader)
       const base = [...zones.values()].filter((z) => z.gateId === 'GATE-P-BASE')
       const room = base.reduce((s, z) => s + z.free.car.length, 0) / base.reduce((s, z) => s + z.cars, 0)
       const cars = visitors * CARS_PER_VISITOR
