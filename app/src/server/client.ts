@@ -1,6 +1,6 @@
 import type {
   AnprRead, Answer, ApiError, AttributeSearch, CameraEvents, Clip, Clock, Energy, Entrance, FootageRequest, FoundVehicle, Heatmap, History, Incident, NvrCapacity, Parking, PatrolRoute, Round, Rule, StaffSummary, StaffTask, StaffTasks, TenantInsights, Validation, IncidentAction, LevelId,
-  Advice, Analytics, Building, Impact, Kpi, MaintenanceCategory, Report, Scenario, StaffRole, Tenant, Ticket, Vehicle, Zone, Look,
+  Advice, Analytics, Building, Impact, Kpi, MaintenanceCategory, Report, Scenario, Shop, ShopAdvice, StaffRole, Tenant, Ticket, Vehicle, Zone, Look,
 } from './types'
 import { apiUrl } from './urls'
 
@@ -88,5 +88,7 @@ export const api = {
   weeklyReport: () => call<{ report: Report }>('/reports/weekly'),
   advice: () => call<{ advice: Advice[]; note: string }>('/advice'),
   approveAdvice: (card: string, role: StaffRole) => post<{ advice: Advice }>(`/advice/${id(card)}/approve`, { role }),
+  shop: (unit: string) => call<{ shop: Shop }>(`/tenant/${id(unit)}/advice`).then((r) => r.shop),
+  shopAct: (unit: string, card: string, action: 'approve' | 'done') => post<{ advice: ShopAdvice }>(`/tenant/${id(unit)}/advice/${id(card)}/${action}`),
   ask: (question: string) => post<Answer>('/assistant', { question }),
 }

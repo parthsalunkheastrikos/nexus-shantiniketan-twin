@@ -144,3 +144,10 @@ export interface Advice {
   readings: { label: string; value: number | string; unit?: string }[]; effect: string; role: StaffRole; who: string; dueAt: string; urgency: 'high' | 'medium' | 'low'; rule: string
   status: 'proposed' | 'approved' | 'done'; ticketId?: string; approvedAt?: string; doneAt?: string; outcome?: { worked: boolean | null; text: string }
 }
+export interface ShopAdvice { id: string; title: string; readings: Advice['readings']; effect: string; who: string; dueAt: string; status: Advice['status']; ticketId?: string; outcome?: Advice['outcome'] }
+export interface Shop {
+  unitId: string; zoneId: string; cards: ShopAdvice[]
+  compare: { youPct: number; mallPct: number; category: null | { stores: number; changePct: number } }
+  week: { date: string; weekday: string; visitors: number; busiestHour: number; atBusiest: number }[]
+  requests: { total: number; onTime: number; late: number; open: number }; validation: { total: number; today: number; week: number }
+}

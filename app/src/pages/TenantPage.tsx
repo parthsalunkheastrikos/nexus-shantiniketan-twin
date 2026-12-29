@@ -7,18 +7,19 @@ import { api } from '../server/client'
 import { useLive } from '../server/liveStore'
 import type { FootageRequest, MaintenanceCategory, Tenant, Ticket } from '../server/types'
 import { Badge, Button, field, Figure, useAction } from '../ui/bits'
+import { ForYourShop } from './ForYourShop'
 import { HourBars } from '../ui/panels/LayerPanels'
 import { REPAIRS } from '../ui/panels/UnitActions'
 import { useFetch } from '../ui/useFetch'
 import { Frame } from './frame'
 
-const TABS = [['visitors', 'Visitors'], ['footage', 'CCTV footage'], ['repairs', 'Repairs'], ['parking', 'Parking']] as const
+const TABS = [['shop', 'For your shop'], ['visitors', 'Visitors'], ['footage', 'CCTV footage'], ['repairs', 'Repairs'], ['parking', 'Parking']] as const
 type Tab = (typeof TABS)[number][0]
 const SHOPS = UNITS.filter((u) => u.status === 'operational' && u.level !== 'RF' && u.id !== 'UG-TOASTINA').sort((a, b) => a.name.localeCompare(b.name))
 
 /** Self-service for shops: their visitors, footage requests, repairs and parking. A shop sees only its own data. */
 export default function TenantPage() {
-  const q = new URLSearchParams(location.search), [id, setId] = useState(SHOPS.find((u) => u.id === q.get('unit'))?.id ?? 'UG-012'), [tab, setTab] = useState<Tab>(TABS.find(([t]) => t === q.get('tab'))?.[0] ?? 'visitors')
+  const q = new URLSearchParams(location.search), [id, setId] = useState(SHOPS.find((u) => u.id === q.get('unit'))?.id ?? 'UG-012'), [tab, setTab] = useState<Tab>(TABS.find(([t]) => t === q.get('tab'))?.[0] ?? 'shop')
   const unit = SHOPS.find((u) => u.id === id)!, { data, error, again } = useFetch(() => api.tenant(id), `tenant-${id}`, 6000)
   const go = (u: string, t: Tab) => { setId(u); setTab(t); history.replaceState(null, '', `?unit=${u}&tab=${t}`) }
   return (
@@ -30,6 +31,7 @@ export default function TenantPage() {
       <nav aria-label="Sections" className="mt-5 flex overflow-x-auto border-b border-rule">{TABS.map(([t, label]) => <button key={t} aria-current={tab === t ? 'page' : undefined} onClick={() => go(id, t)} className={`relative min-h-11 px-4 font-medium whitespace-nowrap ${tab === t ? 'text-brand after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:bg-brand' : 'text-ink-2'}`}>{label}</button>)}</nav>
       {error && <p role="alert" className="mt-4 text-critical">{error}</p>}
       <div className="py-6">
+        {tab === 'shop' && <ForYourShop key={id} unit={unit} />}
         {tab === 'visitors' && <Visitors key={id} unit={unit} />}
         {tab === 'footage' && <Footage key={id} unit={unit} data={data} onChange={again} />}
         {tab === 'repairs' && <Repairs key={id} unit={unit} data={data} onChange={again} />}

@@ -18,6 +18,7 @@ export function createAdviceBook() {
   const records = new Map()
   return {
     records,
+    /** What a shop approved, by `unit:card`. A shop only ever reaches its own. */ shops: new Map(),
     /** The task was completed: the simulation gets the change a person just reported. */
     done(w, ticket) {
       const record = records.get(ticket.adviceId)

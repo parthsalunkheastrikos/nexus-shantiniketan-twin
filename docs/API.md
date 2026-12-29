@@ -3377,3 +3377,19 @@ Body `{ role }`: the card's role or `mall-manager`. Creates a ticket of kind `ad
 simulation (dims the lights, refills the tank and so on), and `outcome` then compares the readings before and after.
 
 Daily and weekly reports now carry a `Recommendations` section: the advice open at the time of asking.
+
+### GET /api/tenant/:unitId/advice
+
+"For your shop". Only that unit's figures; other stores appear only as `compare.category`, an average of three or more, without names.
+409 for a unit that is not trading.
+
+```ts
+interface Shop { unitId: string; zoneId: string
+  cards: { id: string; title: string; readings: Advice['readings']; effect: string; who: string; dueAt: string; status: Advice['status']; ticketId?: string; outcome?: Advice['outcome'] }[]
+  compare: { youPct: number; mallPct: number; category: null | { stores: number; changePct: number } }   // visitors, week on week
+  week: { date: string; weekday: string; visitors: number; busiestHour: number; atBusiest: number }[]      // the coming seven days as each weekday usually goes
+  requests: { total: number; onTime: number; late: number; open: number }; validation: { total: number; today: number; week: number } }
+```
+
+`{ shop: Shop }`. `POST /api/tenant/:unitId/advice/:card/approve` puts the card on the shop's list (the `comfort` card raises an HVAC ticket
+instead); `POST .../done` marks the shop's own task done. Both return `{ advice }`.

@@ -43,7 +43,7 @@ const bump = (h, at, width) => Math.exp(-(((h - at) / width) ** 2) / 2)
 const pull = (category, h) => (category === 'food' ? 0.6 + 0.9 * bump(h, 13.5, 1) + 1.1 * bump(h, 20, 1.2) : 0.9 + 0.25 * bump(h, 19, 2))
 
 /** One row per stored quarter hour. */
-function quarters(w, unit, from, to) {
+export function quarters(w, unit, from, to) {
   const p = profileOf(w, unit)
   const stay = w.history.series(p.zone.id, 'dwellMin', from, to)
   return w.history.series(p.zone.id, 'people', from, to).map(({ t, v }, i) => {

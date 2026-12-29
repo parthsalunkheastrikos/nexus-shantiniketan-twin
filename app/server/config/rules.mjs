@@ -80,6 +80,8 @@ export const RULES = [
     logic: (v) => `Suggest an offer or event when one weekday gets ${v}% fewer visitors than the average day.` },
   { id: 'advice-visitor-drop', name: 'Store losing visitors', category: 'advice', module: 'Agentic (S!a)', owner: 'mall-manager', scenarioId: null, unit: 'points', threshold: 3, min: 1, max: 30, step: 1,
     logic: (v) => `A store needs a call when its visitors fell ${v} points or more behind the mall's change, week on week.` },
+  { id: 'shop-busy-day', name: 'Busy day for a shop', category: 'advice', module: 'Agentic (S!a)', owner: 'mall-manager', scenarioId: null, unit: '%', threshold: 10, min: 5, max: 50, step: 5,
+    logic: (v) => `Tell a shop to prepare for a weekday that brings it ${v}% more visitors than its average day.` },
   { id: 'parking-overstay-hours', name: 'Overstay limit', category: 'parking', module: 'ML & AI Central', owner: 'parking-supervisor', scenarioId: null, unit: 'hours', threshold: 4, min: 1, max: 12, step: 1,
     logic: (v) => `Flag a visitor vehicle that has been inside for ${v} hours or more. Registered and pass vehicles are left out.` },
 ]
