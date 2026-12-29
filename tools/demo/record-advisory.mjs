@@ -227,7 +227,6 @@ for (let minute = 30; minute < 50 && !found; minute++) {
     const queue = Math.max(...p.gates.map((g) => g.exitQueue)), tags = a.reads.filter((r) => r.tag === 'read').length
     return queue >= 5 && tags >= 2 ? { queue, tags } : null
   })
-  console.log('parking 19:' + minute, JSON.stringify(found))
 }
 if (!found) throw new Error('No moment with an exit queue and FASTag reads')
 console.log('parking:', JSON.stringify(found))
